@@ -1,0 +1,223 @@
+/* Swing engine: turns a stream of pose landmarks into swings and checks the 4 positions.
+   Pure JS, no DOM, so it runs the same in the browser and in node tests. */
+(function (root) {
+  const I = { nose: 0, ls: 11, rs: 12, le: 13, re: 14, lw: 15, rw: 16, lh: 23, rh: 24, la: 27, ra: 28 };
+
+  function feat(t, lm, W, H) {
+    if (!lm) return null;
+    const p = i => ({ x: lm[i][0] * W, y: lm[i][1] * H, v: lm[i][2] == null ? 1 : lm[i][2] });
+    const nose = p(I.nose), ls = p(I.ls), rs = p(I.rs), lh = p(I.lh), rh = p(I.rh);
+    const lw = p(I.lw), rw = p(I.rw), le = p(I.le), la = p(I.la);
+    if (Math.min(ls.v, rs.v, lh.v, rh.v) < 0.3) return null;
+    return {
+      t, lm, nose, ls, le, lw, la: la.v > 0.4 ? la : null,
+      sh: { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 },
+      hip: { x: (lh.x + rh.x) / 2, y: (lh.y + rh.y) / 2 },
+      hand: { x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 },
+      wristGap: Math.hypot(lw.x - rw.x, lw.y - rw.y),
+      sw: ls.x - rs.x,
+      hipY: (lh.y + rh.y) / 2
+    };
+  }
+
+  function angle(a, b, c) {
+    const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+    const d = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1;
+    return Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / d))) * 180 / Math.PI;
+  }
+
+  // Coaching text for each check. pos: 1, '2a', '2b', 3
+  const MSG = {
+    headBack:  { pos: '1',  title: 'Head moved back',           fix: 'Keep your head still and turn around it. Don’t let it drift behind the ball.' },
+    headDrop:  { pos: '1',  title: 'Head dropped',              fix: 'Stay tall on the way back. Don’t dip your head or drop the plane.' },
+    sway:      { pos: '1',  title: 'Hips slid back',            fix: 'Rotate the hips, don’t slide them away from the target.' },
+    shortTop:  { pos: '1',  title: 'Backswing too short',       fix: 'Turn further, until the club is parallel at the top.' },
+    halfLong:  { pos: '1',  title: 'Too long for a half swing', fix: 'Stop with your hands at shoulder height.' },
+    halfShort: { pos: '1',  title: 'Half swing too short',      fix: 'Take your hands back to shoulder height.' },
+    noShift:   { pos: '2a', title: 'Hips didn’t shift forward', fix: 'Start down by moving your hips and front knee toward the target before you turn.' },
+    lunge:     { pos: '2a', title: 'Head lunged forward',       fix: 'Let the hips shift, but keep your head still.' },
+    flip:      { pos: '2b', title: 'Hands behind at impact',    fix: 'Don’t scoop. Drive the hands forward so they lead the clubhead.' },
+    weightBack:{ pos: '2b', title: 'Weight back at impact',     fix: 'Get your belt buckle and weight ahead of the ball at contact.' },
+    rise:      { pos: '2b', title: 'Stood up through impact',   fix: 'Don’t rise. Stay down and extend your arms.' },
+    bentArm:   { pos: '2b', title: 'Lead arm bent at impact',   fix: 'Extend the lead arm through the ball.' },
+    hangBack:  { pos: '3',  title: 'Hanging back',              fix: 'Keep the energy going. Finish with your weight on your front foot.' },
+    noTurn:    { pos: '3',  title: 'Didn’t turn to the target', fix: 'Finish with your chest and belt buckle facing the target.' },
+    shortFin:  { pos: '3',  title: 'Follow-through too short',  fix: 'Swing through to shoulder height on the target side.' },
+    noFinish:  { pos: '3',  title: 'Stopped after impact',      fix: 'Keep the energy going all the way to a full finish, facing the target.' }
+  };
+  const POS_NAME = { '1': 'Position 1', '2a': 'Position 2A', '2b': 'Position 2B', '3': 'Position 3' };
+  const SPOKEN = { '1': 'Position one', '2a': 'Position two A', '2b': 'Position two B', '3': 'Position three' };
+
+  function analyze(frames, base, mode, strict) {
+    const k = strict || 1, S = base.S, dir = base.dir;
+    // Everything is measured against the lead ankle, which stays planted, so a slightly
+    // wobbly phone doesn't look like a moving head.
+    const useAnk = !!base.la;
+    const m = frames.map(f => {
+      const ox = useAnk && f.la ? f.la.x - base.la.x : 0, oy = useAnk && f.la ? f.la.y - base.la.y : 0;
+      return {
+        f, t: f.t,
+        a: (f.hand.x - ox - base.hand.x) * dir / S,
+        h: (base.sh.y - (f.hand.y - oy)) / S,
+        hipDx: (f.hip.x - ox - base.hip.x) * dir / S,
+        noseDx: (f.nose.x - ox - base.nose.x) * dir / S,
+        noseDy: (f.nose.y - oy - base.nose.y) / S,
+        hipOverLead: f.la ? (f.hip.x - f.la.x) * dir / S : null,
+        swR: Math.abs(f.sw) / S
+      };
+    });
+    let minA = 0, iThrough = -1;
+    for (let i = 0; i < m.length; i++) {
+      minA = Math.min(minA, m[i].a);
+      if (minA < -0.5 && m[i].a > 0.3) { iThrough = i; break; }
+    }
+    if (iThrough < 0) return null;
+    let top = 0;
+    for (let i = 0; i < iThrough; i++) if (m[i].h > m[top].h) top = i;
+    let imp = top + 1;
+    const impEnd = m.findIndex((x, i) => i > iThrough && x.t > m[iThrough].t + 0.15);
+    const lim = impEnd < 0 ? m.length : impEnd;
+    for (let i = top + 1; i < lim; i++) if (m[i].h < m[imp].h) imp = i;
+    if (imp >= m.length) return null;
+    const mid = (m[top].h + m[imp].h) / 2;
+    let p2a = top + 1;
+    for (let i = top + 1; i < imp; i++) { if (m[i].h <= mid) { p2a = i; break; } }
+    let maxF = imp;
+    for (let i = imp; i < m.length; i++) if (m[i].a > 0 && m[i].h > m[maxF].h) maxF = i;
+    let p3 = maxF;
+    for (let i = maxF; i < m.length && m[i].t <= m[maxF].t + 0.25; i++) p3 = i;
+
+    const errs = [], T = m[top], A = m[p2a], B = m[imp], F = m[p3];
+    // Position 1
+    if (T.noseDx < -0.28 * k) errs.push('headBack');
+    if (T.noseDy > 0.22 * k) errs.push('headDrop');
+    if (T.hipDx < -0.3 * k) errs.push('sway');
+    if (mode === 'full' && T.h < 0.55 / k) errs.push('shortTop');
+    if (mode === 'half' && T.h > 1.05 * k) errs.push('halfLong');
+    if (mode === 'half' && T.h < -0.35 / k) errs.push('halfShort');
+    // Position 2A
+    const shift = A.hipDx - T.hipDx;
+    if (shift < 0.12 / k) errs.push('noShift');
+    if (A.noseDx > 0.4 * k) errs.push('lunge');
+    // Position 2B
+    if (B.a < -0.1 * k) errs.push('flip');
+    if (B.hipDx < 0.1 / k) errs.push('weightBack');
+    if (B.noseDy < -0.22 * k) errs.push('rise');
+    const arm = angle(B.f.ls, B.f.le, B.f.lw);
+    if (arm < 140 / Math.sqrt(k)) errs.push('bentArm');
+    // Position 3
+    const finW = F.hipOverLead != null && base.la ? F.hipOverLead - (base.hip.x - base.la.x) * dir / S : F.hipDx;
+    if (finW < 0.3 / k) errs.push('hangBack');
+    if (mode === 'full' && F.h < -0.4 / k) errs.push('noFinish');
+    else if (mode === 'full' && F.swR > 0.6 * k) errs.push('noTurn');
+    if (mode === 'half' && F.a < 0.7 / k) errs.push('shortFin');
+
+    const r = n => Math.round(n * 100) / 100;
+    return {
+      mode, errs,
+      idx: { top, p2a, imp, p3 },
+      times: { '1': T.t, '2a': A.t, '2b': B.t, '3': F.t },
+      metrics: { topHead: r(T.noseDx), topDrop: r(T.noseDy), topH: r(T.h), shift: r(shift), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a) }
+    };
+  }
+
+  function createEngine(opt) {
+    opt = opt || {};
+    let mode = opt.mode || 'full', strict = opt.strict || 1;
+    let state = 'search', win = [], base = null, buf = [], swingStart = 0, minA = 0, maxH = -9, tThrough = 0, stillSince = 0, cool = 0, lastSeen = 0, finH = -9;
+
+    function setBase() {
+      const n = win.length, avg = g => win.reduce((s, f) => s + g(f), 0) / n;
+      base = {
+        S: Math.abs(avg(f => f.sw)), dir: Math.sign(avg(f => f.sw)) || 1,
+        nose: { x: avg(f => f.nose.x), y: avg(f => f.nose.y) },
+        hip: { x: avg(f => f.hip.x), y: avg(f => f.hip.y) },
+        sh: { x: avg(f => f.sh.x), y: avg(f => f.sh.y) },
+        hand: { x: avg(f => f.hand.x), y: avg(f => f.hand.y) },
+        la: win.every(f => f.la) ? { x: avg(f => f.la.x), y: avg(f => f.la.y) } : null,
+        lm: win[win.length - 1].lm
+      };
+    }
+    function isAddress(f) {
+      const S = Math.abs(f.sw);
+      return S > 20 && f.hand.y - f.sh.y > 1.0 * S && f.wristGap < 0.7 * S;
+    }
+
+    function push(t, lm, W, H) {
+      const f = feat(t, lm, W, H);
+      if (!f) {
+        if (state !== 'search' && t - lastSeen > 1.0) { state = 'search'; win = []; buf = []; return { type: 'lost' }; }
+        return null;
+      }
+      lastSeen = t;
+      if (state === 'cool') { if (t < cool) return null; state = base ? 'ready' : 'search'; win = []; }
+
+      if (state === 'search' || state === 'ready') {
+        if (isAddress(f)) {
+          win.push(f);
+          while (win.length && win[0].t < t - 0.5) win.shift();
+          const S = Math.abs(f.sw);
+          const xs = win.map(w => w.hand.x), ys = win.map(w => w.hand.y);
+          const still = Math.max(...xs) - Math.min(...xs) < 0.18 * S && Math.max(...ys) - Math.min(...ys) < 0.18 * S;
+          if (still && win[win.length - 1].t - win[0].t > 0.35) {
+            setBase();
+            if (state === 'search') { state = 'ready'; return { type: 'address' }; }
+          }
+          return null;
+        }
+        if (state === 'ready') {
+          const a = (f.hand.x - base.hand.x) * base.dir / base.S;
+          if (a < -0.45) {
+            state = 'swing'; swingStart = t; minA = a; maxH = -9; tThrough = 0; stillSince = 0; finH = -9;
+            buf = win.slice(-6).concat([f]); win = [];
+            return { type: 'start' };
+          }
+          return null;
+        }
+        win = [];
+        return null;
+      }
+
+      if (state === 'swing') {
+        buf.push(f);
+        const a = (f.hand.x - base.hand.x) * base.dir / base.S;
+        const h = (base.sh.y - f.hand.y) / base.S;
+        minA = Math.min(minA, a); maxH = Math.max(maxH, h);
+        if (!tThrough && minA < -0.5 && a > 0.3) tThrough = t;
+        if (!tThrough && t - swingStart > 4) { state = 'search'; buf = []; return { type: 'abort' }; }
+        if (tThrough) {
+          const prev = buf[buf.length - 2];
+          const sp = prev ? Math.hypot(f.hand.x - prev.hand.x, f.hand.y - prev.hand.y) / base.S / Math.max(1e-3, t - prev.t) : 9;
+          if (sp < 0.8) { if (!stillSince) stillSince = t; } else stillSince = 0;
+          if (a > 0) finH = Math.max(finH, h);
+          const fallingBack = finH > -9 && h < finH - 0.45 && t - tThrough > 0.25;
+          if (t - tThrough > 1.6 || fallingBack || (stillSince && t - stillSince > 0.3 && t - tThrough > 0.5)) {
+            const res = analyze(buf, base, mode, strict);
+            const frames = buf; buf = []; state = 'cool'; cool = t + 0.1;
+            return res ? { type: 'swing', result: res, frames, base } : { type: 'abort' };
+          }
+        }
+      }
+      return null;
+    }
+    return {
+      push,
+      reset() { state = 'search'; win = []; buf = []; base = null; },
+      setMode(x) { mode = x; }, setStrict(x) { strict = x; },
+      get state() { return state; },
+      get base() { return base; },
+      feat
+    };
+  }
+
+  function speech(res) {
+    if (!res.errs.length) return 'Good swing.';
+    const e = res.errs.slice(0, 2).map(id => SPOKEN[MSG[id].pos] + '. ' + MSG[id].title + '. ' + MSG[id].fix);
+    return e.join(' ');
+  }
+
+  // Which body part to light up for each fault
+  const PART = { headBack: 'head', headDrop: 'head', lunge: 'head', rise: 'head', sway: 'hips', noShift: 'hips', weightBack: 'hips', hangBack: 'hips', flip: 'hands', bentArm: 'leadArm', shortTop: 'arms', halfLong: 'arms', halfShort: 'arms', shortFin: 'arms', noFinish: 'arms', noTurn: 'shoulders' };
+  const api = { createEngine, analyze, MSG, POS_NAME, PART, speech, feat };
+  if (typeof module !== 'undefined') module.exports = api; else root.GolfEngine = api;
+})(this);

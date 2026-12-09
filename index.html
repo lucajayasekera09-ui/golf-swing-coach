@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swing Coach</title>
+<meta name="claude:search" content="A golf swing coach that watches the golfer through the phone camera or a recorded video, tracks the body with pose detection and checks four swing positions: the top, the hip shift, impact and the finish. It draws a launch-monitor style overlay with a skeleton, head box, hip line and hand path, lights faults up in red and says what went wrong out loud. Has full-swing and half-swing drill modes, slow-motion replay and a tally of common faults.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a launch monitor on the range: confident, quick to read from three metres away.
+   IDEA: a golf simulator's tracking screen: live body tracking with data tags over the video.
+   PICTURE: the camera feed itself, with a glowing skeleton, head box, hip line and hand trail.
+   COLOUR and TYPE: turf-night ground, fairway green for good, signal red for faults, ice cyan tracking; Chakra Petch for data, Inter for words.
+   LAYOUT: stage first and largest; position rail under it; session data beside it on wide screens. */
+:root{color-scheme:dark;--bg:#06110c;--panel:#0d1d16;--line:#1d3a2c;--ink:#e9f5ee;--dim:#8fb3a1;--good:#3ee07f;--bad:#ff4766;--warn:#ffc53d;--track:#46e3ff}
+:root[data-theme=light]{color-scheme:light;--bg:#eef5f0;--panel:#ffffff;--line:#cfe0d6;--ink:#0b1c14;--dim:#4d6b5c;--good:#109a4c;--bad:#d81f42;--warn:#a86d00;--track:#0089a8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.d{font-family:"Chakra Petch",Inter,sans-serif;letter-spacing:.01em}
+button{font:600 16px/1 Inter,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+button.go{background:var(--good);color:#04140b;border-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:22px;margin:0;font-weight:700}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;color:var(--dim)}
+@media(max-width:600px){.brand{width:100%}.seg button{padding:0 9px;font-size:13px}.top{gap:8px}}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="var(--good)" stroke-width="2"/><circle cx="15" cy="15" r="4" fill="var(--good)"/><path d="M15 2v6M15 22v6M2 15h6M22 15h6" stroke="var(--good)" stroke-width="2"/></svg>
+    <h1 class="d">Swing Coach</h1>
+  </div>
+  <div class="seg" role="group" aria-label="Mode"><button id="mFull" aria-pressed="true">Full swing</button><button id="mHalf" aria-pressed="false">Half swings</button></div>
+  <div class="seg" role="group" aria-label="Strictness"><button data-k="1.3" aria-pressed="false">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.8" aria-pressed="false">Strict</button></div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 max(4vw,14px) 32px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}}
+.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:9/16;max-height:78vh;width:100%;margin:0 auto;border:1px solid var(--line)}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:rgba(4,14,9,.78);backdrop-filter:blur(6px);border:1px solid rgba(70,227,255,.35);color:#e9f5ee;border-radius:999px;padding:7px 12px;font:600 14px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.pill.live .dot{background:var(--good);box-shadow:0 0 10px var(--good);animation:pulse 1.2s infinite}
+.pill.swing .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+@keyframes pulse{50%{opacity:.35}}
+.verdict{position:absolute;left:12px;right:12px;bottom:12px;border-radius:14px;padding:12px 14px;background:rgba(4,14,9,.86);backdrop-filter:blur(8px);border:1px solid var(--line);color:#e9f5ee;display:none}
+.verdict.show{display:block;animation:rise .25s ease-out}
+.verdict.ok{border-color:var(--good)}.verdict.bad{border-color:var(--bad)}
+.verdict b{font:700 clamp(20px,5.5vw,26px)/1.15 "Chakra Petch",sans-serif;display:block}
+.verdict.ok b{color:var(--good)}.verdict.bad b{color:var(--bad)}
+.verdict p{margin:4px 0 0;font-size:16px;color:#cfe3d8}
+@keyframes rise{from{transform:translateY(12px);opacity:0}}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px;background:linear-gradient(180deg,rgba(6,17,12,.2),rgba(6,17,12,.96) 55%);color:#e9f5ee}
+.start svg{width:100%;max-height:44%;flex:1 1 auto}
+.start h2{margin:0;font:700 24px/1.1 "Chakra Petch",sans-serif}
+.start p{margin:0;color:#b9d3c6;font-size:15px}
+.start .row{display:flex;gap:8px;flex-wrap:wrap}
+.start .row button{flex:1 1 140px}
+.start .note{font-size:13px;color:#9fbfb0}
+.start a{color:var(--track)}
+.load{position:absolute;inset:auto 16px 16px;height:6px;border-radius:3px;background:#1d3a2c;overflow:hidden;display:none}
+.load i{display:block;height:100%;width:0;background:var(--track)}
+.ctl{position:absolute;right:10px;top:54px;display:none;flex-direction:column;gap:8px}
+.ctl button{background:rgba(4,14,9,.78);color:#e9f5ee;border-color:rgba(70,227,255,.35);min-width:44px;padding:0 12px;font-size:14px}
+</style>
+<main class="wrap">
+<section aria-label="Camera">
+  <div class="stage" id="stage">
+    <video id="vid" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="hud"><div class="pill" id="status"><span class="dot"></span><span id="statusT">Ready</span></div><div class="pill" id="count">0 swings</div></div>
+    <div class="ctl" id="ctl"><button id="bStop">Stop</button><button id="bFlip">Flip cam</button><button id="bVoice" aria-pressed="true">Voice on</button></div>
+    <div class="verdict" id="verdict" role="status" aria-live="polite"><b id="vT"></b><p id="vP"></p></div>
+    <div class="start" id="start">
+      <svg viewBox="0 0 320 210" aria-label="Setup: phone on the ground about three metres in front of you, upright, with your whole body and feet in the picture">
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#174a31"/></linearGradient></defs>
+        <path d="M0 150 L320 150 L320 210 L0 210Z" fill="url(#g1)"/>
+        <path d="M20 160 L300 160" stroke="#2f6e4c" stroke-width="1" stroke-dasharray="4 6"/>
+        <g stroke="#46e3ff" stroke-width="3" stroke-linecap="round" fill="none">
+          <circle cx="232" cy="52" r="10"/><path d="M232 62 L232 104 M214 74 L232 70 L250 74 M232 104 L220 146 M232 104 L246 146 M214 74 L226 100 M250 74 L238 100"/>
+        </g>
+        <path d="M226 100 L238 100 L210 150" stroke="#cfe3d8" stroke-width="2"/>
+        <rect x="52" y="108" width="20" height="36" rx="4" fill="#0b1c14" stroke="#3ee07f" stroke-width="2"/><path d="M56 144 L50 152 M68 144 L74 152" stroke="#3ee07f" stroke-width="2"/>
+        <path d="M74 118 L212 40 M74 132 L212 150" stroke="#3ee07f" stroke-width="1.2" stroke-dasharray="3 4" opacity=".8"/>
+        <path d="M70 176 L230 176" stroke="#ffc53d" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+        <defs><marker id="a" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#ffc53d"/></marker></defs>
+        <text x="150" y="196" fill="#ffc53d" font-family="Chakra Petch" font-size="13" text-anchor="middle">about 3 m, face-on</text>
+        <text x="62" y="100" fill="#3ee07f" font-family="Chakra Petch" font-size="12" text-anchor="middle">phone</text>
+        <path d="M268 160 L304 160" stroke="#e9f5ee" stroke-width="2" marker-end="url(#a)"/><text x="286" y="152" fill="#e9f5ee" font-family="Chakra Petch" font-size="11" text-anchor="middle">target</text>
+      </svg>
+      <h2>Set up the phone, then just swing</h2>
+      <p>Stand the phone upright on the ground or a bag, facing you. Get your whole body and both feet in the picture. Settle at address for a second, and it tracks every swing and tells you what went wrong.</p>
+      <div class="row"><button class="go" id="bLive">Start live camera</button><button id="bVideo">Analyse a video</button></div>
+      <input type="file" id="file" accept="video/*" hidden>
+      <p class="note" id="liveNote">Live mode needs the camera. Inside the Claude app, open <a href="https://lucajayasekera09-ui.github.io/golf-swing-coach/" id="liveLink">the live version</a> in your phone's browser.</p>
+      <div class="load" id="load"><i id="loadI"></i></div>
+    </div>
+  </div>
+
+<style>
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.node canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:9px;display:block}
+.node .lab{display:flex;justify-content:space-between;align-items:center;font:700 15px "Chakra Petch",sans-serif}
+.node .st{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.node.ok .st{background:var(--good);box-shadow:0 0 8px var(--good)}.node.bad{border-color:var(--bad)}.node.bad .st{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.node small{font-size:13px;line-height:1.3;color:var(--dim);min-height:2.6em}
+.node.bad small{color:var(--bad)}
+.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bar button{flex:1 1 auto}
+@media(max-width:600px){.node{padding:6px}.node small{font-size:13px}}
+</style>
+  <div class="rail" id="rail"></div>
+  <div class="bar"><button id="bReplay" disabled>Slow-mo replay</button><button id="bClear">Reset session</button></div>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{margin:0 0 10px;font:700 20px/1.2 "Chakra Petch",sans-serif}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat b{display:block;font:700 clamp(26px,6vw,36px)/1 "Chakra Petch",sans-serif}
+.stat span{font-size:13px;color:var(--dim)}
+.faults{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 3ch;gap:4px 10px;font-size:14px}
+.f .tr{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.f .tr i{display:block;height:100%;background:var(--bad)}
+.f em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.hist{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+.hist i{width:14px;height:14px;border-radius:4px;background:var(--good)}.hist i.b{background:var(--bad)}
+.empty{color:var(--dim);font-size:15px}
+.swl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sw{display:flex;gap:10px;align-items:center;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+.sw b{font-family:"Chakra Petch";min-width:3.5ch}
+.sw span{flex:1;color:var(--dim)}.sw span.e{color:var(--bad)}
+.guide details{border-top:1px solid var(--line);padding:10px 0}
+.guide summary{cursor:pointer;font:700 17px "Chakra Petch",sans-serif;list-style:none;display:flex;gap:10px;align-items:center;min-height:32px}
+.guide summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--track);border-bottom:2px solid var(--track);transform:rotate(-45deg);transition:transform .15s}
+.guide details[open] summary::before{transform:rotate(45deg)}
+.guide p,.guide li{font-size:15px;color:var(--ink);margin:6px 0}
+.guide ul{padding-left:18px;margin:6px 0}
+.guide .no{color:var(--bad)}
+.tiny{font-size:13px;color:var(--dim)}
+</style>
+<aside class="side">
+  <div class="card">
+    <h2>This session</h2>
+    <div class="stats"><div class="stat"><b id="sN">0</b><span>swings</span></div><div class="stat"><b id="sC">–</b><span>clean</span></div><div class="stat"><b id="sS">0</b><span>clean in a row</span></div></div>
+    <div class="faults" id="faults"><p class="empty">Your most common faults will show here.</p></div>
+    <div class="hist" id="hist" aria-label="Swing history, green clean, red fault"></div>
+    <div class="swl" id="swl"></div>
+  </div>
+  <div class="card guide">
+    <h2>The four positions</h2>
+    <details open><summary>Position 1 · the top</summary>
+      <ul><li>Head stays still. Turn around it.</li><li>Hips rotate, they don't slide.</li><li>Club parallel to the ground (full swing). In half swings, hands stop at shoulder height.</li></ul>
+      <p class="no">Your usual error: the head drifts behind the ball and the plane drops.</p></details>
+    <details><summary>Position 2A · the shift</summary>
+      <ul><li>Before anything else, move the hips toward the target.</li><li>Weight goes from about 80% on the back foot onto the front, and the front knee slides toward the target.</li><li>Back leg stays firm and the head stays still.</li></ul>
+      <p class="no">Don't uncoil from the top and don't try to scoop or lift the ball.</p></details>
+    <details><summary>Position 2B · impact</summary>
+      <ul><li>Belt buckle starting to face the target.</li><li>Hands ahead of the clubhead in the reverse-K, and the wrist drives the club.</li><li>The trail arm fires and extends.</li></ul>
+      <p class="no">Don't rise up. Stay down and extend.</p></details>
+    <details><summary>Position 3 · the finish</summary>
+      <ul><li>Keep the energy going through toward the target.</li><li>Weight finishes on the front foot, chest and belt facing the target.</li></ul></details>
+    <p class="tiny">The camera tracks your body, not the club, so club checks are judged from where your hands are. Keep the phone still: everything is measured against your planted front foot.</p>
+  </div>
+</aside>
+</main>
+
+<script src="engine.js"></script>
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const E = window.GolfEngine;
+const LIVE_URL = 'https://lucajayasekera09-ui.github.io/golf-swing-coach/';
+const POS = ['1', '2a', '2b', '3'];
+const POS_SHORT = { '1': 'P1', '2a': 'P2A', '2b': 'P2B', '3': 'P3' };
+const POS_SUB = { '1': 'Top', '2a': 'Shift', '2b': 'Impact', '3': 'Finish' };
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[27,29],[28,30]];
+const PARTS = { head: [], hips: [[23,24],[11,23],[12,24]], hands: [[13,15],[14,16]], leadArm: [[11,13],[13,15]], arms: [[11,13],[13,15],[12,14],[14,16]], shoulders: [[11,12]] };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let mode = 'full', strict = 1, voiceOn = true, facing = 'environment';
+let landmarker = null, landmarkerFull = null, running = null, stream = null;
+const engine = E.createEngine({ mode, strict });
+let ring = [], trail = [], last = null, session = [], replaying = false, tts = null;
+
+try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; } catch (e) {}
+const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn })); } catch (e) {} };
+
+// ---------- top controls ----------
+function setMode(m) { mode = m; engine.setMode(m); $('mFull').setAttribute('aria-pressed', m === 'full'); $('mHalf').setAttribute('aria-pressed', m === 'half'); save(); }
+$('mFull').onclick = () => setMode('full'); $('mHalf').onclick = () => setMode('half');
+document.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); document.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); }; b.setAttribute('aria-pressed', +b.dataset.k === strict); });
+setMode(mode); engine.setStrict(strict);
+const inClaude = location.hostname !== 'lucajayasekera09-ui.github.io';
+if (!inClaude) $('liveNote').textContent = 'Everything runs on your phone. No video leaves it.';
+
+// ---------- rail ----------
+$('rail').innerHTML = POS.map(p => `<div class="node" id="n${p}"><div class="lab"><span>${POS_SHORT[p]} <span class="tiny">${POS_SUB[p]}</span></span><i class="st"></i></div><canvas width="180" height="320"></canvas><small>Waiting</small></div>`).join('');
+
+// ---------- status / voice ----------
+function status(text, cls) { $('statusT').textContent = text; $('status').className = 'pill ' + (cls || ''); }
+let audio;
+function beep(good) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = good ? [660, 990] : [220, 180];
+    notes.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = good ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, audio.currentTime + i * 0.13); g.gain.exponentialRampToValueAtTime(good ? 0.25 : 0.12, audio.currentTime + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * 0.13 + 0.12); o.connect(g).connect(audio.destination); o.start(audio.currentTime + i * 0.13); o.stop(audio.currentTime + i * 0.13 + 0.14); });
+  } catch (e) {}
+}
+function say(text) {
+  if (!voiceOn) return;
+  if ('speechSynthesis' in window && !inClaude) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.lang = 'en-AU';
+    const v = speechSynthesis.getVoices().find(v => v.lang === 'en-AU') || speechSynthesis.getVoices().find(v => /^en/.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u); return;
+  }
+  if (tts) { tts.speak(text, { language: 'en' }).catch(() => {}); return; }
+  if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; speechSynthesis.speak(u); }
+}
+function unlockVoice() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  if ('speechSynthesis' in window && !inClaude) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+}
+if (window.claude && window.claude.use) window.claude.use('tts').then(t => { tts = t; }).catch(() => {});
+$('bVoice').onclick = () => { voiceOn = !voiceOn; $('bVoice').textContent = voiceOn ? 'Voice on' : 'Voice off'; $('bVoice').setAttribute('aria-pressed', voiceOn); save(); };
+$('bVoice').textContent = voiceOn ? 'Voice on' : 'Voice off';
+
+// ---------- model loading ----------
+async function loadModel(which) {
+  const { FilesetResolver, PoseLandmarker } = await import('./vision_bundle.mjs');
+  $('load').style.display = 'block';
+  const res = await fetch(`models/pose_landmarker_${which}.task`);
+  const total = +res.headers.get('content-length') || (which === 'full' ? 9398198 : 5777746);
+  const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadI').style.width = Math.min(100, got / total * 100) + '%'; }
+  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  status('Starting tracker…');
+  const fs = await FilesetResolver.forVisionTasks(new URL('wasm', location.href).href.replace(/\/$/, ''));
+  const make = d => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  let lmk; try { lmk = await make('GPU'); } catch (e) { lmk = await make('CPU'); }
+  $('load').style.display = 'none';
+  return lmk;
+}
+
+// ---------- drawing ----------
+const ov = $('ov'), octx = ov.getContext('2d');
+function fit(W, H, cw, ch) { const s = Math.min(cw / W, ch / H); return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 }; }
+function sizeCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
+
+// Draws the tracking overlay. m maps image px -> canvas px.
+function drawPose(ctx, lm, W, H, m, opt) {
+  opt = opt || {};
+  const P = i => [m.ox + lm[i][0] * W * m.s, m.oy + lm[i][1] * H * m.s];
+  const vis = i => (lm[i][2] == null ? 1 : lm[i][2]) > 0.35;
+  const bad = new Set(), hot = opt.parts || [];
+  hot.forEach(p => (PARTS[p] || []).forEach(b => bad.add(b.join('-'))));
+  const lw = Math.max(2, 3.2 * (opt.scale || 1));
+  ctx.lineCap = 'round';
+  for (const [a, b] of BONES) {
+    if (!vis(a) || !vis(b)) continue;
+    const isBad = bad.has(a + '-' + b);
+    ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : isBad ? '#ff4766' : (opt.color || '#46e3ff');
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = opt.ghost ? 0 : isBad ? 16 : 10;
+    ctx.lineWidth = isBad ? lw * 1.7 : lw;
+    if (opt.ghost) ctx.setLineDash([5, 5]); else ctx.setLineDash([]);
+    const [x1, y1] = P(a), [x2, y2] = P(b); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.shadowBlur = 0;
+  if (!opt.ghost) for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { if (!vis(i)) continue; const [x, y] = P(i); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, lw * 0.9, 0, 7); ctx.fill(); }
+  // head ring
+  const [hx, hy] = P(0), sw = Math.abs(lm[11][0] - lm[12][0]) * W * m.s, r = Math.max(10, sw * 0.42);
+  const headBad = hot.includes('head');
+  ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : headBad ? '#ff4766' : (opt.color || '#46e3ff');
+  ctx.lineWidth = headBad ? lw * 1.4 : lw * 0.8; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = headBad ? 18 : 6;
+  if (opt.ghost) ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+  return { P, r };
+}
+
+// Guides that come from the address position: head box, hip line, target arrow, lead foot anchor.
+function drawGuides(ctx, base, W, H, m, live, scale) {
+  if (!base) return;
+  const X = x => m.ox + x * m.s, Y = y => m.oy + y * m.s, S = base.S * m.s, sc = scale || 1;
+  const hb = S * 0.55;
+  ctx.save();
+  ctx.lineWidth = 2 * sc; ctx.setLineDash([7 * sc, 6 * sc]);
+  ctx.strokeStyle = live && live.headOut ? '#ff4766' : 'rgba(62,224,127,.9)';
+  ctx.strokeRect(X(base.nose.x) - hb / 2, Y(base.nose.y) - hb / 2, hb, hb);
+  ctx.strokeStyle = 'rgba(255,197,61,.9)';
+  ctx.beginPath(); ctx.moveTo(X(base.hip.x), Y(base.hip.y) - S * 0.9); ctx.lineTo(X(base.hip.x), Y(base.hip.y) + S * 1.6); ctx.stroke();
+  ctx.setLineDash([]);
+  if (base.la) { ctx.strokeStyle = 'rgba(62,224,127,.9)'; ctx.beginPath(); ctx.ellipse(X(base.la.x), Y(base.la.y) + 6 * sc, S * 0.28, S * 0.09, 0, 0, 7); ctx.stroke(); }
+  const ay = Y(base.la ? base.la.y : base.hip.y) + S * 0.55, ax = X(base.hip.x);
+  ctx.strokeStyle = ctx.fillStyle = 'rgba(233,245,238,.85)'; ctx.lineWidth = 2 * sc;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + base.dir * S * 1.2, ay); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax + base.dir * S * 1.35, ay); ctx.lineTo(ax + base.dir * S * 1.1, ay - 7 * sc); ctx.lineTo(ax + base.dir * S * 1.1, ay + 7 * sc); ctx.fill();
+  ctx.font = `600 ${Math.round(12 * sc)}px "Chakra Petch"`; ctx.textAlign = 'center';
+  ctx.fillText('TARGET', ax + base.dir * S * 0.6, ay + 16 * sc);
+  ctx.restore();
+}
+
+function drawTrail(ctx, pts, m, scale) {
+  if (pts.length < 2) return;
+  const sc = scale || 1;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = 1; i < pts.length; i++) {
+    const a = i / pts.length;
+    ctx.strokeStyle = `rgba(255,197,61,${0.15 + 0.85 * a})`; ctx.lineWidth = (2 + 4 * a) * sc;
+    ctx.shadowColor = '#ffc53d'; ctx.shadowBlur = 8 * a;
+    ctx.beginPath(); ctx.moveTo(m.ox + pts[i - 1].x * m.s, m.oy + pts[i - 1].y * m.s); ctx.lineTo(m.ox + pts[i].x * m.s, m.oy + pts[i].y * m.s); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function tag(ctx, x, y, text, color, sc) {
+  sc = sc || 1; ctx.save();
+  ctx.font = `700 ${Math.round(13 * sc)}px "Chakra Petch"`;
+  const w = ctx.measureText(text).width + 14 * sc, h = 22 * sc;
+  x = Math.max(4, Math.min(ctx.canvas.width - w - 4, x)); y = Math.max(4, Math.min(ctx.canvas.height - h - 4, y));
+  ctx.fillStyle = 'rgba(4,14,9,.85)'; ctx.strokeStyle = color; ctx.lineWidth = 1.5 * sc;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 6 * sc) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 7 * sc, y + h / 2);
+  ctx.restore();
+}
+
+// ---------- frame snapshots for freeze frames and replay ----------
+async function snap(src, t) {
+  try {
+    const W = src.videoWidth, H = src.videoHeight, w = 240, h = Math.round(240 * H / W);
+    const bmp = await createImageBitmap(src, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' });
+    ring.push({ t, bmp });
+    while (ring.length && ring[0].t < t - 7) { const r = ring.shift(); if (!r.keep) r.bmp.close(); }
+  } catch (e) {}
+}
+function clearRing() { ring.forEach(r => { if (!r.keep) r.bmp.close(); }); ring.length = 0; trail = []; }
+const nearest = (arr, t) => arr.reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b, arr[0]);
+
+function drawFrame(canvas, item, f, base, parts, posLabel, W, H, opt) {
+  const ctx = canvas.getContext('2d'); opt = opt || {};
+  ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const m = fit(W, H, canvas.width, canvas.height), sc = canvas.width / 260;
+  if (item) ctx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (base && base.lm) drawPose(ctx, base.lm, W, H, m, { ghost: true, scale: sc });
+  drawGuides(ctx, base, W, H, m, null, sc);
+  if (opt.trail) drawTrail(ctx, opt.trail, m, sc);
+  if (f) {
+    const { P, r } = drawPose(ctx, f.lm, W, H, m, { parts, scale: sc });
+    if (parts.includes('head')) { const [x, y] = P(0); const bx = m.ox + base.nose.x * m.s, by = m.oy + base.nose.y * m.s; ctx.save(); ctx.strokeStyle = '#ff4766'; ctx.lineWidth = 2.5 * sc; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
+    if (parts.includes('hips')) { const hx = m.ox + f.hip.x * m.s, hy = m.oy + f.hip.y * m.s; ctx.save(); ctx.strokeStyle = '#ff4766'; ctx.shadowColor = '#ff4766'; ctx.shadowBlur = 12; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(hx, hy - base.S * m.s * 0.8); ctx.lineTo(hx, hy + base.S * m.s * 1.4); ctx.stroke(); ctx.restore(); }
+  }
+  if (posLabel) tag(ctx, 8 * sc, 8 * sc, posLabel, parts.length ? '#ff4766' : '#3ee07f', sc);
+}
+
+// ---------- results ----------
+function showResult(ev, src) {
+  const res = ev.result, base = ev.base, W = src.W, H = src.H;
+  const byPos = { '1': [], '2a': [], '2b': [], '3': [] };
+  res.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
+  const idxOf = { '1': res.idx.top, '2a': res.idx.p2a, '2b': res.idx.imp, '3': res.idx.p3 };
+  const thumbs = {};
+  POS.forEach(p => {
+    const node = $('n' + p), cv = node.querySelector('canvas'), f = ev.frames[idxOf[p]];
+    const item = src.ring.length ? nearest(src.ring, f.t) : null;
+    const parts = byPos[p].map(id => E.PART[id]);
+    drawFrame(cv, item, f, base, parts, POS_SHORT[p], W, H);
+    node.className = 'node ' + (byPos[p].length ? 'bad' : 'ok');
+    node.querySelector('small').textContent = byPos[p].length ? byPos[p].map(id => E.MSG[id].title).join(' · ') : 'Good';
+    thumbs[p] = item;
+  });
+  const ok = !res.errs.length, first = res.errs[0];
+  $('verdict').className = 'verdict show ' + (ok ? 'ok' : 'bad');
+  $('vT').textContent = ok ? 'Clean swing' : `${E.POS_NAME[E.MSG[first].pos]}: ${E.MSG[first].title}`;
+  $('vP').textContent = ok ? 'All four positions on track.' : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more below)` : '');
+  clearTimeout(showResult.tm); showResult.tm = setTimeout(() => $('verdict').classList.remove('show'), 6000);
+  beep(ok); setTimeout(() => say(E.speech(res)), 350);
+  session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
+  renderSession();
+  // keep frames for slow-mo replay of this swing
+  if (last && last.keep) last.keep.forEach(r => { r.keep = false; if (!ring.includes(r)) r.bmp.close(); });
+  const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
+  const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
+  last = { ev, W, H, keep, byPos, idxOf };
+  $('bReplay').disabled = false;
+}
+
+function renderSession() {
+  const n = session.length, clean = session.filter(s => s.ok).length;
+  let streak = 0; for (let i = n - 1; i >= 0 && session[i].ok; i--) streak++;
+  $('sN').textContent = n; $('sC').textContent = n ? Math.round(clean / n * 100) + '%' : '–'; $('sS').textContent = streak;
+  $('count').textContent = n + (n === 1 ? ' swing' : ' swings');
+  const tally = {}; session.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  $('faults').innerHTML = top.length ? top.map(([id, c]) => `<div class="f"><span>${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}</span><em>${c}</em><div class="tr"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>`).join('') : `<p class="empty">${n ? 'No faults yet. Keep it going.' : 'Your most common faults will show here.'}</p>`;
+  $('hist').innerHTML = session.slice(-60).map(s => `<i class="${s.ok ? '' : 'b'}" title="${s.ok ? 'Clean' : 'Fault'}"></i>`).join('');
+  $('swl').innerHTML = session.slice(-6).reverse().map((s, i) => `<div class="sw"><b>#${n - i}</b><span class="${s.ok ? '' : 'e'}">${s.ok ? 'Clean' : s.errs.map(e => POS_SHORT[E.MSG[e].pos] + ' ' + E.MSG[e].title).join(', ')}</span></div>`).join('');
+}
+$('bClear').onclick = () => { session = []; renderSession(); POS.forEach(p => { const n = $('n' + p); n.className = 'node'; n.querySelector('small').textContent = 'Waiting'; n.querySelector('canvas').getContext('2d').clearRect(0, 0, 999, 999); }); };
+
+// ---------- slow-mo replay on the stage ----------
+$('bReplay').onclick = async () => {
+  if (!last || replaying) return;
+  replaying = true; $('bReplay').textContent = 'Replaying…';
+  const { ev, W, H, keep, byPos, idxOf } = last, frames = ev.frames;
+  const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
+  const d = sizeCanvas(ov);
+  const pts = [];
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
+    const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
+    const item = keep.length ? nearest(keep, f.t) : null;
+    octx.clearRect(0, 0, ov.width, ov.height);
+    if (item) { const m = fit(W, H, ov.width, ov.height); octx.fillStyle = '#000'; octx.fillRect(0, 0, ov.width, ov.height); octx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s); }
+    const m = fit(W, H, ov.width, ov.height);
+    drawGuides(octx, ev.base, W, H, m, null, d);
+    drawTrail(octx, pts, m, d);
+    drawPose(octx, f.lm, W, H, m, { parts, scale: d });
+    if (p) {
+      const msg = byPos[p].length ? E.MSG[byPos[p][0]].title : 'Good';
+      tag(octx, 12 * d, ov.height - 60 * d, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.3);
+      await new Promise(r => setTimeout(r, 1300));
+    } else await new Promise(r => setTimeout(r, 110));
+  }
+  await new Promise(r => setTimeout(r, 600));
+  octx.clearRect(0, 0, ov.width, ov.height);
+  replaying = false; $('bReplay').textContent = 'Slow-mo replay';
+};
+
+// ---------- per-frame processing (shared by live and video) ----------
+function process(t, result, src) {
+  const lm = result && result.landmarks && result.landmarks[0] ? result.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
+  const ev = engine.push(t, lm, src.W, src.H);
+  if (ev) {
+    if (ev.type === 'address') { status('Locked in. Swing when ready', 'live'); beep(true); }
+    if (ev.type === 'start') status('Swing detected', 'swing');
+    if (ev.type === 'swing') { status('Ready for the next one', 'live'); showResult(ev, src); }
+    if (ev.type === 'abort') status('Settle at address', 'live');
+    if (ev.type === 'lost') status('Step into the frame', '');
+  }
+  if (replaying || !src.draw) return;
+  const d = sizeCanvas(ov), m = fit(src.W, src.H, ov.width, ov.height);
+  octx.clearRect(0, 0, ov.width, ov.height);
+  const base = engine.base;
+  if (lm) {
+    const f = E.feat(t, lm, src.W, src.H);
+    if (f) { trail.push({ t, x: f.hand.x, y: f.hand.y }); while (trail.length && trail[0].t < t - 1.6) trail.shift(); }
+    let live = null;
+    if (base && f && engine.state !== 'search') {
+      const ox = base.la && f.la ? f.la.x - base.la.x : 0;
+      const dx = (f.nose.x - ox - base.nose.x) / base.S;
+      live = { headOut: Math.abs(dx) > 0.28 * strict };
+    }
+    if (engine.state !== 'search') drawGuides(octx, base, src.W, src.H, m, live, d);
+    drawTrail(octx, trail, m, d);
+    drawPose(octx, lm, src.W, src.H, m, { scale: d, parts: live && live.headOut ? ['head'] : [] });
+    if (engine.state === 'search') status(inAddress(f) ? 'Hold still…' : 'Take your address', '');
+  } else if (engine.state === 'search') status('Step into the frame', '');
+}
+const inAddress = f => f && f.hand.y - f.sh.y > Math.abs(f.sw);
+
+// ---------- live camera ----------
+async function startLive() {
+  unlockVoice();
+  $('bLive').disabled = true; status('Opening camera…');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
+  } catch (e) {
+    $('bLive').disabled = false; status('Camera blocked');
+    $('liveNote').innerHTML = inClaude ? 'The camera is switched off inside Claude. Open <a href="' + LIVE_URL + '">the live version</a> in Safari or Chrome on your phone, or use Analyse a video here.' : 'Allow camera access for this site in your browser settings, then try again.';
+    return;
+  }
+  const v = $('vid'); v.srcObject = stream; v.muted = true; await v.play();
+  if (!landmarker) { status('Loading tracker…'); landmarker = await loadModel('lite'); }
+  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bLive').disabled = false;
+  engine.reset(); clearRing(); status('Take your address', '');
+  const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
+  let lastT = -1;
+  const loop = () => {
+    if (running !== 'live') return;
+    if (v.currentTime !== lastT && v.readyState >= 2) {
+      lastT = v.currentTime; src.W = v.videoWidth; src.H = v.videoHeight;
+      const now = performance.now();
+      const r = landmarker.detectForVideo(v, now);
+      snap(v, now / 1000);
+      process(now / 1000, r, src);
+    }
+    requestAnimationFrame(loop);
+  };
+  running = 'live'; loop();
+}
+function stop() {
+  running = null;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const v = $('vid'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
+  octx.clearRect(0, 0, ov.width, ov.height);
+  $('start').style.display = 'flex'; $('ctl').style.display = 'none'; status('Ready');
+}
+$('bLive').onclick = startLive;
+$('bStop').onclick = stop;
+$('bFlip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; if (running === 'live') { stop(); startLive(); } };
+
+// ---------- recorded video ----------
+$('bVideo').onclick = () => { unlockVoice(); $('file').click(); };
+$('file').onchange = async () => {
+  const file = $('file').files[0]; if (!file) return;
+  $('file').value = '';
+  if (!landmarkerFull) { status('Loading tracker…'); landmarkerFull = await loadModel('full'); }
+  const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.muted = true;
+  await new Promise(r => v.onloadedmetadata = r);
+  $('start').style.display = 'none'; $('ctl').style.display = 'flex';
+  engine.reset(); clearRing();
+  const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
+  running = 'video'; let found = 0, tsBase = performance.now();
+  status('Analysing… 0%', 'swing');
+  const before = session.length;
+  v.playbackRate = 0.5;
+  await v.play();
+  await new Promise(done => {
+    const step = (now, meta) => {
+      if (running !== 'video') return done();
+      const t = meta.mediaTime;
+      const r = landmarkerFull.detectForVideo(v, tsBase + t * 1000);
+      snap(v, t); process(t, r, src);
+      status(`Analysing… ${Math.round(t / v.duration * 100)}%`, 'swing');
+      if (v.ended || t >= v.duration - 0.05) return done();
+      v.requestVideoFrameCallback(step);
+    };
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step);
+    else { const iv = setInterval(() => { if (running !== 'video' || v.ended) { clearInterval(iv); return done(); } const t = v.currentTime; process(t, landmarkerFull.detectForVideo(v, tsBase + t * 1000), src); snap(v, t); }, 33); }
+    v.onended = () => setTimeout(done, 300);
+  });
+  found = session.length - before;
+  const sw = session.slice(before), tally = {};
+  sw.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  const topE = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
+  const summary = !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
+  status(found ? `Done · ${found} swing${found > 1 ? 's' : ''}` : 'No swings found', 'live');
+  $('verdict').className = 'verdict show ' + (found && !topE ? 'ok' : 'bad'); $('vT').textContent = found ? 'Video summary' : 'No swings found'; $('vP').textContent = summary;
+  clearTimeout(showResult.tm);
+  setTimeout(() => say(summary), 1200);
+  running = null;
+};
+renderSession();
+}
+</script>
+</body>
+</html>
