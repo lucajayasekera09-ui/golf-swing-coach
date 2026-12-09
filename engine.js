@@ -48,7 +48,8 @@
   const POS_NAME = { '1': 'Position 1', '2a': 'Position 2A', '2b': 'Position 2B', '3': 'Position 3' };
   const SPOKEN = { '1': 'Position one', '2a': 'Position two A', '2b': 'Position two B', '3': 'Position three' };
 
-  function analyze(frames, base, mode, strict) {
+  function analyze(frames, base, mode, strict, ts) {
+    ts = ts || 1;
     const k = strict || 1, S = base.S, dir = base.dir;
     // Everything is measured against the lead ankle, which stays planted, so a slightly
     // wobbly phone doesn't look like a moving head.
@@ -75,7 +76,7 @@
     let top = 0;
     for (let i = 0; i < iThrough; i++) if (m[i].h > m[top].h) top = i;
     let imp = top + 1;
-    const impEnd = m.findIndex((x, i) => i > iThrough && x.t > m[iThrough].t + 0.15);
+    const impEnd = m.findIndex((x, i) => i > iThrough && x.t > m[iThrough].t + 0.15 * ts);
     const lim = impEnd < 0 ? m.length : impEnd;
     for (let i = top + 1; i < lim; i++) if (m[i].h < m[imp].h) imp = i;
     if (imp >= m.length) return null;
@@ -85,7 +86,7 @@
     let maxF = imp;
     for (let i = imp; i < m.length; i++) if (m[i].a > 0 && m[i].h > m[maxF].h) maxF = i;
     let p3 = maxF;
-    for (let i = maxF; i < m.length && m[i].t <= m[maxF].t + 0.25; i++) p3 = i;
+    for (let i = maxF; i < m.length && m[i].t <= m[maxF].t + 0.25 * ts; i++) p3 = i;
 
     const errs = [], T = m[top], A = m[p2a], B = m[imp], F = m[p3];
     // Position 1
@@ -124,6 +125,9 @@
   function createEngine(opt) {
     opt = opt || {};
     let mode = opt.mode || 'full', strict = opt.strict || 1;
+    const ts = opt.timeScale || 1, minStill = opt.minStill || 0.35;
+    let lastF = null;
+    const stats = { pose: 0, frames: 0, still: 0, address: 0, sideOn: 0, starts: 0, aborts: 0, swings: 0 };
     let state = 'search', win = [], base = null, buf = [], swingStart = 0, minA = 0, maxH = -9, tThrough = 0, stillSince = 0, cool = 0, lastSeen = 0, finH = -9;
 
     function setBase() {
@@ -145,8 +149,16 @@
 
     function push(t, lm, W, H) {
       const f = feat(t, lm, W, H);
+      stats.frames++;
+      if (f) {
+        stats.pose++;
+        const torso = Math.hypot(f.sh.x - f.hip.x, f.sh.y - f.hip.y) || 1;
+        const pf = lastF; lastF = f;
+        const calm = pf && Math.hypot(f.hand.x - pf.hand.x, f.hand.y - pf.hand.y) < 0.04 * torso;
+        if (calm && f.hand.y > f.sh.y + 0.5 * torso && Math.abs(f.hand.x - f.hip.x) < 0.35 * torso) { stats.still++; if (Math.abs(f.sw) / torso < 0.38) stats.sideOn++; }
+      }
       if (!f) {
-        if (state !== 'search' && t - lastSeen > 1.0) { state = 'search'; win = []; buf = []; return { type: 'lost' }; }
+        if (state !== 'search' && t - lastSeen > 1.0 * ts) { state = 'search'; win = []; buf = []; return { type: 'lost' }; }
         return null;
       }
       lastSeen = t;
@@ -155,13 +167,13 @@
       if (state === 'search' || state === 'ready') {
         if (isAddress(f)) {
           win.push(f);
-          while (win.length && win[0].t < t - 0.5) win.shift();
+          while (win.length && win[0].t < t - Math.max(0.5, minStill + 0.15) * ts) win.shift();
           const S = Math.abs(f.sw);
           const xs = win.map(w => w.hand.x), ys = win.map(w => w.hand.y);
           const still = Math.max(...xs) - Math.min(...xs) < 0.18 * S && Math.max(...ys) - Math.min(...ys) < 0.18 * S;
-          if (still && win[win.length - 1].t - win[0].t > 0.35) {
+          if (still && win[win.length - 1].t - win[0].t > minStill * ts) {
             setBase();
-            if (state === 'search') { state = 'ready'; return { type: 'address' }; }
+            if (state === 'search') { state = 'ready'; stats.address++; return { type: 'address' }; }
           }
           return null;
         }
@@ -169,7 +181,7 @@
           const a = (f.hand.x - base.hand.x) * base.dir / base.S;
           if (a < -0.45) {
             state = 'swing'; swingStart = t; minA = a; maxH = -9; tThrough = 0; stillSince = 0; finH = -9;
-            buf = win.slice(-6).concat([f]); win = [];
+            buf = win.slice(-6).concat([f]); win = []; stats.starts++;
             return { type: 'start' };
           }
           return null;
@@ -184,16 +196,17 @@
         const h = (base.sh.y - f.hand.y) / base.S;
         minA = Math.min(minA, a); maxH = Math.max(maxH, h);
         if (!tThrough && minA < -0.5 && a > 0.3) tThrough = t;
-        if (!tThrough && t - swingStart > 4) { state = 'search'; buf = []; return { type: 'abort' }; }
+        if (!tThrough && t - swingStart > 4 * ts) { state = 'search'; buf = []; stats.aborts++; return { type: 'abort' }; }
         if (tThrough) {
           const prev = buf[buf.length - 2];
-          const sp = prev ? Math.hypot(f.hand.x - prev.hand.x, f.hand.y - prev.hand.y) / base.S / Math.max(1e-3, t - prev.t) : 9;
+          const sp = prev ? Math.hypot(f.hand.x - prev.hand.x, f.hand.y - prev.hand.y) / base.S / Math.max(1e-3, t - prev.t) * ts : 9;
           if (sp < 0.8) { if (!stillSince) stillSince = t; } else stillSince = 0;
           if (a > 0) finH = Math.max(finH, h);
-          const fallingBack = finH > -9 && h < finH - 0.45 && t - tThrough > 0.25;
-          if (t - tThrough > 1.6 || fallingBack || (stillSince && t - stillSince > 0.3 && t - tThrough > 0.5)) {
-            const res = analyze(buf, base, mode, strict);
-            const frames = buf; buf = []; state = 'cool'; cool = t + 0.1;
+          const fallingBack = finH > -9 && h < finH - 0.45 && t - tThrough > 0.25 * ts;
+          if (t - tThrough > 1.6 * ts || fallingBack || (stillSince && t - stillSince > 0.3 * ts && t - tThrough > 0.5 * ts)) {
+            const res = analyze(buf, base, mode, strict, ts);
+            const frames = buf; buf = []; state = 'cool'; cool = t + 0.1 * ts;
+            if (res) stats.swings++; else stats.aborts++;
             return res ? { type: 'swing', result: res, frames, base } : { type: 'abort' };
           }
         }
@@ -205,6 +218,8 @@
       reset() { state = 'search'; win = []; buf = []; base = null; },
       setMode(x) { mode = x; }, setStrict(x) { strict = x; },
       get state() { return state; },
+      get stats() { return stats; },
+      timeScale: ts,
       get base() { return base; },
       feat
     };

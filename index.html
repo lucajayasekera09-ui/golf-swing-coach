@@ -517,7 +517,7 @@ $('rail').innerHTML = POS.map(p => `<button class="node" id="n${p}" aria-label="
 $('dots').innerHTML = POS.map(p => `<span id="dot${p}">${POS_SHORT[p]}</span>`).join('');
 POS.forEach((p, i) => $('n' + p).onclick = () => { if (last) openViewer(last.view, i); });
 
-function showResult(ev, src) {
+function showResult(ev, src, quiet) {
   const res = ev.result, base = ev.base, W = src.W, H = src.H;
   const byPos = { '1': [], '2a': [], '2b': [], '3': [] };
   res.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
@@ -537,10 +537,10 @@ function showResult(ev, src) {
   const when = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
   $('lastWhen').textContent = when;
   $('lastFaults').innerHTML = ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join('');
-  beep(ok); setTimeout(() => say(E.speech(res)), 350);
+  if (!quiet) { beep(ok); setTimeout(() => say(E.speech(res)), 350); }
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
   renderSession();
-  if (last && last.keep) last.keep.forEach(r => { r.keep = false; if (!ring.includes(r)) r.bmp.close(); });
+  if (last && last.keep) last.keep.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); });
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
   last = { ev, W, H, keep, byPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
@@ -724,43 +724,84 @@ $('bStop').onclick = stop;
 document.addEventListener('visibilitychange', () => { if (document.hidden && running === 'live') stop(); });
 
 // ---------- recorded video ----------
+// Every clip is read three ways at once (real time, 4x and 8x slow motion), because iPhone
+// slow-mo clips stretch the swing. The reading whose downswing takes about 0.3 s of real time wins.
 $('bVideo').onclick = () => { unlockVoice(); $('file').click(); };
+function diagnose(st, anySetup, anyStart) {
+  if (!st.frames) return 'The video couldn’t be read. Try exporting it again or recording a new clip.';
+  if (st.pose / st.frames < 0.3) return 'I couldn’t see your whole body for most of the clip. Film from about 3 m away with your head and feet in the picture, in good light.';
+  if (st.still > 5 && st.sideOn / st.still > 0.5) return 'This looks like it was filmed from the side. The checker needs the phone in front of you, facing you, like the setup picture.';
+  if (!anySetup) return 'I never saw you set up. Start recording a second or two before you address the ball, and hold still at address before you swing.';
+  if (anyStart) return 'I saw a backswing but not a full swing to the finish. Make sure the clip runs until you’ve finished your follow-through.';
+  return 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.';
+}
 $('file').onchange = async () => {
   const file = $('file').files[0]; if (!file) return;
   $('file').value = '';
   if (!landmarkerFull) { status('Loading tracker…'); landmarkerFull = await loadModel('full'); }
   const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.muted = true;
-  await new Promise(r => v.onloadedmetadata = r);
-  $('start').hidden = true; $('bStop').hidden = false;
-  engine.reset(); clearRing();
-  const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
-  running = 'video'; const tsBase = performance.now(); let okFrames = 0, badFrames = 0;
+  await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+  $('start').hidden = true; $('bStop').hidden = false; $('verdict').hidden = true;
+  clearRing();
+  const W = v.videoWidth, H = v.videoHeight;
+  const runs = [1, 4, 8].map(ts => ({ ts, eng: E.createEngine({ mode, strict, timeScale: ts, minStill: 0.15 }), swings: [], started: false }));
+  const ringSecs = 30;
+  running = 'video';
+  const handle = async (t, r) => {
+    try {
+      const bmp = await createImageBitmap(v, { resizeWidth: 180, resizeHeight: Math.round(180 * H / W), resizeQuality: 'low' });
+      ring.push({ t, bmp });
+      while (ring.length && ring[0].t < t - ringSecs) { const x = ring.shift(); if (!x.keep) x.bmp.close(); }
+    } catch (e) {}
+    const lm = r && r.landmarks && r.landmarks[0] ? r.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
+    for (const run of runs) {
+      const ev = run.eng.push(t, lm, W, H);
+      if (!ev) continue;
+      if (ev.type === 'start') run.started = true;
+      if (ev.type === 'swing') {
+        const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
+        ev.keep = ring.filter(x => x.t >= t0 - 0.05 && x.t <= t1 + 0.05); ev.keep.forEach(x => x.keep = (x.keep || 0) + 1);
+        const tt = ev.result.times; ev.implied = Math.max(0.05, tt['2b'] - tt['1']) / 0.3;
+        run.swings.push(ev);
+      }
+    }
+    // live view while checking
+    const d = sizeCanvas(ov), m = fit(W, H, ov.width, ov.height);
+    octx.clearRect(0, 0, ov.width, ov.height);
+    if (lm) drawPose(octx, lm, W, H, m, { scale: d });
+    status(`Checking… ${Math.round(t / (v.duration || 1) * 100)}%`, 'swing');
+  };
+  const tsBase = performance.now(); let okFrames = 0, badFrames = 0;
   status('Checking… 0%', 'swing');
+  v.pause();
+  const dur = v.duration || 0, step = Math.max(1 / 20, dur / 1200);
+  const seek = t => new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); v.currentTime = t; setTimeout(done, 1500); });
+  for (let t = 0; t < dur && running === 'video'; t += step) {
+    await seek(t);
+    let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; }
+    await handle(t, r);
+  }
+  octx.clearRect(0, 0, ov.width, ov.height);
+  // pick the reading whose swings move at a realistic speed
+  const score = run => run.swings.length ? run.swings.reduce((a, ev) => a + Math.abs(Math.log(ev.implied / run.ts)), 0) / run.swings.length : Infinity;
+  const best = runs.filter(r => r.swings.length).sort((a, b) => score(a) - score(b))[0];
+  runs.forEach(run => { if (run !== best) run.swings.forEach(ev => ev.keep.forEach(x => { x.keep--; })); });
   const before = session.length;
-  v.playbackRate = 0.5;
-  await v.play().catch(() => {});
-  await new Promise(done => {
-    const step = (now, meta) => {
-      if (running !== 'video') return done();
-      const t = meta.mediaTime;
-      let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; }
-      snap(v, t); process(t, r, src);
-      status(`Checking… ${Math.round(t / v.duration * 100)}%`, 'swing');
-      if (v.ended || t >= v.duration - 0.05) return done();
-      v.requestVideoFrameCallback(step);
-    };
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step);
-    else { const iv = setInterval(() => { if (running !== 'video' || v.ended) { clearInterval(iv); return done(); } const t = v.currentTime; let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; } process(t, r, src); snap(v, t); }, 33); }
-    v.onended = () => setTimeout(done, 300);
-  });
+  if (best) best.swings.forEach(ev => showResult(ev, { W, H, ring: ev.keep }, true));
+  ring.forEach(x => { if (!x.keep) x.bmp.close(); }); ring.length = 0;
   const sw = session.slice(before), found = sw.length, tally = {};
-  sw.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  sw.forEach(x => x.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const topE = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  const summary = !okFrames && badFrames ? 'The body tracker couldn’t run on this browser. Try the live version in Safari or Chrome.' : !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
-  status(found ? `Done · ${found} swing${found > 1 ? 's' : ''}` : 'No swings found', 'live');
+  const st = runs[0].eng.stats;
+  const slow = best && best.ts > 1 ? ` (slow-motion clip, read at ${best.ts}×)` : '';
+  const summary = !okFrames && badFrames ? 'The body tracker couldn’t run on this browser. Try the live version in Safari or Chrome.'
+    : !found ? diagnose(st, runs.some(r => r.eng.stats.address), runs.some(r => r.started))
+    : `${found} swing${found > 1 ? 's' : ''} checked${slow}, ${sw.filter(x => x.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
+  status(found ? `Done · ${found} swing${found > 1 ? 's' : ''}` : 'No swings found', found ? 'live' : '');
   $('vT').textContent = found ? 'Video checked' : 'No swings found'; $('vP').textContent = summary;
   $('verdict').className = 'verdict ' + (found && !topE ? 'ok' : 'bad'); $('verdict').hidden = false;
-  setTimeout(() => say(summary), 1200);
+  $('dots').hidden = !found; $('quick').hidden = !found;
+  setTimeout(() => say(summary), 600);
   running = null;
 };
 
