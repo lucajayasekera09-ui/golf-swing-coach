@@ -568,7 +568,7 @@ $('bClear').onclick = () => { session = []; renderSession(); $('settings').hidde
 function openViewer(v, start) {
   const el = document.createElement('div'); el.className = 'viewer'; el.setAttribute('role', 'dialog');
   const bad = {}; v.errs.forEach(id => (bad[E.MSG[id].pos] = bad[E.MSG[id].pos] || []).push(id));
-  el.innerHTML = `<header><b></b><button class="sh">Share</button><button class="round" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#e9f5ee" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="vtrack"></div><div class="vnav"><button data-d="-1">‹ Previous</button><button data-d="1">Next ›</button></div>`;
+  el.innerHTML = `<header><b></b><button class="sh"${inClaude ? ' hidden' : ''}>Share</button><button class="round" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#e9f5ee" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="vtrack"></div><div class="vnav"><button data-d="-1">‹ Previous</button><button data-d="1">Next ›</button></div>`;
   el.querySelector('header b').textContent = v.title;
   const track = el.querySelector('.vtrack');
   POS.forEach((p, i) => {
@@ -957,6 +957,7 @@ if (inClaude) $('syncBox').hidden = true;
 else if (token) { $('tok').placeholder = 'Saved. Paste a new one to replace it'; $('bSyncTop').hidden = false; syncState('Sync ready'); sync(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
+if (inClaude) $('bShareLast').hidden = true;
 if (inClaude) { $('camNote').textContent = 'You’re in the copy inside Claude, which isn’t allowed to use the camera. Open the live app in Safari to practise, or check a recorded video here.'; $('camNote').hidden = false; $('goLive').hidden = false; $('bLive').hidden = true; }
 renderSession();
 }
