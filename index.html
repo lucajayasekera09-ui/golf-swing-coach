@@ -4,218 +4,268 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Swing Coach</title>
-<meta name="claude:search" content="A golf swing coach that watches the golfer through the phone camera or a recorded video, tracks the body with pose detection and checks four swing positions: the top, the hip shift, impact and the finish. It draws a launch-monitor style overlay with a skeleton, head box, hip line and hand path, lights faults up in red and says what went wrong out loud. Has full-swing and half-swing drill modes, slow-motion replay and a tally of common faults.">
-<link rel="icon" href="data:,">
+<meta name="claude:search" content="A golf swing coach app that watches the golfer through the phone camera or a recorded video, tracks the body and checks four swing positions: the top, the hip shift, impact and the finish. It has three tabs: Practise with a launch-monitor style overlay and spoken feedback, Review with freeze frames, slow-motion replay and a dated practice log, and a Guide to the positions.">
+<meta name="theme-color" content="#06110c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a launch monitor on the range: confident, quick to read from three metres away.
-   IDEA: a golf simulator's tracking screen: live body tracking with data tags over the video.
-   PICTURE: the camera feed itself, with a glowing skeleton, head box, hip line and hand trail.
+/* VOICE: a launch monitor on the range: one big instruction at a time, readable from three metres.
+   IDEA: a phone app with three tabs: Practise (the camera), Review (what happened), Guide (what to do).
+   PICTURE: the camera feed fills the Practise tab, with a glowing skeleton, head box, hip line and hand trail.
    COLOUR and TYPE: turf-night ground, fairway green for good, signal red for faults, ice cyan tracking; Chakra Petch for data, Inter for words.
-   LAYOUT: stage first and largest; position rail under it; session data beside it on wide screens. */
-:root{color-scheme:dark;--bg:#06110c;--panel:#0d1d16;--line:#1d3a2c;--ink:#e9f5ee;--dim:#8fb3a1;--good:#3ee07f;--bad:#ff4766;--warn:#ffc53d;--track:#46e3ff}
-:root[data-theme=light]{color-scheme:light;--bg:#eef5f0;--panel:#ffffff;--line:#cfe0d6;--ink:#0b1c14;--dim:#4d6b5c;--good:#109a4c;--bad:#d81f42;--warn:#a86d00;--track:#0089a8}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+   LAYOUT: one column, max 560px, bottom tab bar; the stage takes the whole screen above it. */
+:root{color-scheme:dark;--bg:#06110c;--panel:#0d1d16;--panel2:#12271d;--line:#1d3a2c;--ink:#e9f5ee;--dim:#8fb3a1;--good:#3ee07f;--bad:#ff4766;--warn:#ffc53d;--track:#46e3ff;--tab:64px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.d{font-family:"Chakra Petch",Inter,sans-serif;letter-spacing:.01em}
-button{font:600 16px/1 Inter,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line)}
-button:focus-visible{outline:3px solid var(--track);outline-offset:2px}
-button.go{background:var(--good);color:#04140b;border-color:transparent}
+button{font:600 16px/1 Inter,sans-serif;color:inherit;cursor:pointer;border-radius:14px;min-height:48px;padding:0 18px;background:var(--panel2);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+button.go{background:var(--good);color:#04140b;border-color:transparent;font-size:18px;min-height:56px}
+button:disabled{opacity:.45}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.brand h1{font-size:22px;margin:0;font-weight:700}
-.loglink{order:3;color:var(--ink);text-decoration:none;font:600 14px Inter;border:1px solid var(--line);border-radius:12px;min-height:44px;display:flex;align-items:center;padding:0 14px;background:var(--panel)}
-.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
-.seg button{border:0;background:none;min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;color:var(--dim)}
-@media(max-width:600px){.brand{width:100%}.seg button{padding:0 9px;font-size:13px}.top{gap:8px}}
-.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+.app{max-width:560px;margin:0 auto;min-height:100dvh;position:relative}
+.view{display:none;padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px)}
+.view.on{display:block}
+#v-practise{padding-bottom:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(6,17,12,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:var(--tab)}
+.tabs button{border:0;background:none;border-radius:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--dim);position:relative}
+.tabs button svg{width:26px;height:26px}
+.tabs button[aria-selected=true]{color:var(--good)}
+.tabs .badge{position:absolute;top:10px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px var(--bad)}
 </style>
-<header class="top">
-  <div class="brand">
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="var(--good)" stroke-width="2"/><circle cx="15" cy="15" r="4" fill="var(--good)"/><path d="M15 2v6M15 22v6M2 15h6M22 15h6" stroke="var(--good)" stroke-width="2"/></svg>
-    <h1 class="d">Swing Coach</h1>
-  </div>
-  <div class="seg" role="group" aria-label="Mode"><button id="mFull" aria-pressed="true">Full swing</button><button id="mHalf" aria-pressed="false">Half swings</button></div>
-  <a class="loglink" href="#logCard">Log</a>
-  <div class="seg" role="group" aria-label="Strictness"><button data-k="1.3" aria-pressed="false">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.8" aria-pressed="false">Strict</button></div>
-</header>
+<div class="app">
 
 <style>
-.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 max(4vw,14px) 32px;max-width:1240px;margin:0 auto}
-@media(min-width:900px){.wrap{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}}
-.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:9/16;max-height:78vh;width:100%;margin:0 auto;border:1px solid var(--line)}
+.stage{position:relative;background:#000;height:calc(100dvh - var(--tab) - env(safe-area-inset-bottom));min-height:480px;overflow:hidden}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.pill{background:rgba(4,14,9,.78);backdrop-filter:blur(6px);border:1px solid rgba(70,227,255,.35);color:#e9f5ee;border-radius:999px;padding:7px 12px;font:600 14px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--dim)}
-.pill.live .dot{background:var(--good);box-shadow:0 0 10px var(--good);animation:pulse 1.2s infinite}
-.pill.swing .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.topbar{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;z-index:2}
+.pill{background:rgba(4,14,9,.8);backdrop-filter:blur(6px);border:1px solid rgba(70,227,255,.3);color:#e9f5ee;border-radius:999px;padding:0 14px;min-height:40px;font:600 15px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.status{margin-right:auto;overflow:hidden}.status span:last-child{overflow:hidden;text-overflow:ellipsis}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.status.live .dot{background:var(--good);box-shadow:0 0 10px var(--good);animation:pulse 1.2s infinite}
+.status.swing .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
 @keyframes pulse{50%{opacity:.35}}
-.verdict{position:absolute;left:12px;right:12px;bottom:12px;border-radius:14px;padding:12px 14px;background:rgba(4,14,9,.86);backdrop-filter:blur(8px);border:1px solid var(--line);color:#e9f5ee;display:none}
-.verdict.show{display:block;animation:rise .25s ease-out}
+.round{width:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(4,14,9,.8);border-color:rgba(70,227,255,.3);display:flex;align-items:center;justify-content:center;flex:none;color:#e9f5ee}
+.round svg{width:22px;height:22px}
+.modebar{position:absolute;top:calc(60px + env(safe-area-inset-top));left:12px;display:flex;background:rgba(4,14,9,.8);border:1px solid rgba(70,227,255,.3);border-radius:999px;padding:3px;z-index:2}
+.modebar button{border:0;background:none;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;color:#9fbfb0}
+.modebar button[aria-pressed=true]{background:#1d3a2c;color:#e9f5ee}
+.bottom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots span{flex:1;max-width:90px;text-align:center;font:700 13px/30px "Chakra Petch";border-radius:999px;background:rgba(4,14,9,.8);border:1px solid #2a4a3a;color:#9fbfb0}
+.dots span.ok{border-color:var(--good);color:var(--good)}.dots span.bad{border-color:var(--bad);color:#fff;background:rgba(255,71,102,.35)}
+.verdict{border-radius:16px;padding:14px 16px;background:rgba(4,14,9,.88);backdrop-filter:blur(8px);border:1px solid var(--line);color:#e9f5ee;cursor:pointer;animation:rise .25s ease-out;text-align:left;display:block;width:100%;font-weight:400;min-height:0}
 .verdict.ok{border-color:var(--good)}.verdict.bad{border-color:var(--bad)}
-.verdict b{font:700 clamp(20px,5.5vw,26px)/1.15 "Chakra Petch",sans-serif;display:block}
+.verdict b{font:700 clamp(21px,6vw,27px)/1.15 "Chakra Petch",sans-serif;display:block}
 .verdict.ok b{color:var(--good)}.verdict.bad b{color:var(--bad)}
-.verdict p{margin:4px 0 0;font-size:16px;color:#cfe3d8}
+.verdict span{display:block;margin-top:4px;font-size:16px;line-height:1.4;color:#cfe3d8}
+.verdict small{display:block;margin-top:6px;font-size:13px;color:#8fb3a1}
 @keyframes rise{from{transform:translateY(12px);opacity:0}}
-.start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px;background:linear-gradient(180deg,rgba(6,17,12,.2),rgba(6,17,12,.96) 55%);color:#e9f5ee}
-.start svg{width:100%;max-height:44%;flex:1 1 auto}
-.start h2{margin:0;font:700 24px/1.1 "Chakra Petch",sans-serif}
-.start p{margin:0;color:#b9d3c6;font-size:15px}
-.start .row{display:flex;gap:8px;flex-wrap:wrap}
-.start .row button{flex:1 1 140px}
-.start .note{font-size:13px;color:#9fbfb0}
-.start a{color:var(--track)}
-.load{position:absolute;inset:auto 16px 16px;height:6px;border-radius:3px;background:#1d3a2c;overflow:hidden;display:none}
-.load i{display:block;height:100%;width:0;background:var(--track)}
-.ctl{position:absolute;right:10px;top:54px;display:none;flex-direction:column;gap:8px}
-.ctl button{background:rgba(4,14,9,.78);color:#e9f5ee;border-color:rgba(70,227,255,.35);min-width:44px;padding:0 12px;font-size:14px}
+.quick{display:flex;gap:8px}.quick button{flex:1;background:rgba(4,14,9,.85);border-color:rgba(70,227,255,.3);color:#e9f5ee;min-height:46px;font-size:15px}
+.start{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 18px 20px;background:radial-gradient(120% 70% at 50% 15%,#123526 0%,#06110c 70%);color:#e9f5ee;overflow:auto}
+.start .hero{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:160px}
+.start .hero svg{width:100%;max-width:420px;max-height:100%}
+.start h1{margin:0;font:700 30px/1.05 "Chakra Petch",sans-serif}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
+.steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:#cfe3d8}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#1d3a2c;color:var(--good);font:700 13px/24px "Chakra Petch";text-align:center}
+.start .alt{background:none;border:1px solid #2a4a3a;font-size:16px}
+.note{font-size:14px;line-height:1.45;color:#cfe3d8;background:rgba(255,197,61,.1);border:1px solid rgba(255,197,61,.45);border-radius:12px;padding:10px 12px}
+.note a{color:var(--warn)}
+.load{height:6px;border-radius:3px;background:#1d3a2c;overflow:hidden}
+.load i{display:block;height:100%;width:0;background:var(--track);transition:width .2s}
 </style>
-<main class="wrap">
-<section aria-label="Camera">
+<section class="view on" id="v-practise" aria-label="Practise">
   <div class="stage" id="stage">
-    <video id="vid" playsinline muted></video>
+    <video id="vid" playsinline muted autoplay></video>
     <canvas id="ov"></canvas>
-    <div class="hud"><div class="pill" id="status"><span class="dot"></span><span id="statusT">Ready</span></div><div class="pill" id="count">0 swings</div></div>
-    <div class="ctl" id="ctl"><button id="bStop">Stop</button><button id="bFlip">Flip cam</button><button id="bVoice" aria-pressed="true">Voice on</button></div>
-    <div class="verdict" id="verdict" role="status" aria-live="polite"><b id="vT"></b><p id="vP"></p></div>
+    <div class="topbar">
+      <div class="pill status" id="status"><span class="dot"></span><span id="statusT">Ready</span></div>
+      <div class="pill" id="count" aria-label="Swings this session">0</div>
+      <button class="round" id="bSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="round" id="bStop" aria-label="Stop camera" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#ff4766"/></svg></button>
+    </div>
+    <div class="modebar" role="group" aria-label="Mode"><button data-mode="full" aria-pressed="true">Full swing</button><button data-mode="half" aria-pressed="false">Half swings</button></div>
+    <div class="bottom">
+      <div class="dots" id="dots" hidden></div>
+      <button class="verdict" id="verdict" hidden aria-live="polite"><b id="vT"></b><span id="vP"></span><small>Tap to see the frames</small></button>
+      <div class="quick" id="quick" hidden><button id="bReplay">Slow-mo replay</button><button id="bReview">See frames</button></div>
+    </div>
     <div class="start" id="start">
-      <svg viewBox="0 0 320 210" aria-label="Setup: phone on the ground about three metres in front of you, upright, with your whole body and feet in the picture">
-        <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#174a31"/></linearGradient></defs>
-        <path d="M0 150 L320 150 L320 210 L0 210Z" fill="url(#g1)"/>
-        <path d="M20 160 L300 160" stroke="#2f6e4c" stroke-width="1" stroke-dasharray="4 6"/>
-        <g stroke="#46e3ff" stroke-width="3" stroke-linecap="round" fill="none">
-          <circle cx="232" cy="52" r="10"/><path d="M232 62 L232 104 M214 74 L232 70 L250 74 M232 104 L220 146 M232 104 L246 146 M214 74 L226 100 M250 74 L238 100"/>
-        </g>
+      <div class="hero"><svg viewBox="0 0 320 200" aria-label="Phone upright on the ground about three metres in front of you, whole body and feet in the picture">
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#174a31"/></linearGradient><marker id="a" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#ffc53d"/></marker></defs>
+        <path d="M0 150 L320 150 L320 200 L0 200Z" fill="url(#g1)"/>
+        <g stroke="#46e3ff" stroke-width="3" stroke-linecap="round" fill="none"><circle cx="232" cy="52" r="10"/><path d="M232 62 L232 104 M214 74 L232 70 L250 74 M232 104 L220 146 M232 104 L246 146 M214 74 L226 100 M250 74 L238 100"/></g>
         <path d="M226 100 L238 100 L210 150" stroke="#cfe3d8" stroke-width="2"/>
         <rect x="52" y="108" width="20" height="36" rx="4" fill="#0b1c14" stroke="#3ee07f" stroke-width="2"/><path d="M56 144 L50 152 M68 144 L74 152" stroke="#3ee07f" stroke-width="2"/>
-        <path d="M74 118 L212 40 M74 132 L212 150" stroke="#3ee07f" stroke-width="1.2" stroke-dasharray="3 4" opacity=".8"/>
-        <path d="M70 176 L230 176" stroke="#ffc53d" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
-        <defs><marker id="a" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#ffc53d"/></marker></defs>
-        <text x="150" y="196" fill="#ffc53d" font-family="Chakra Petch" font-size="13" text-anchor="middle">about 3 m, face-on</text>
+        <path d="M74 118 L212 36 M74 132 L212 152" stroke="#3ee07f" stroke-width="1.2" stroke-dasharray="3 4" opacity=".8"/>
+        <path d="M70 172 L230 172" stroke="#ffc53d" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+        <text x="150" y="191" fill="#ffc53d" font-family="Chakra Petch" font-size="13" text-anchor="middle">about 3 m, facing you</text>
         <text x="62" y="100" fill="#3ee07f" font-family="Chakra Petch" font-size="12" text-anchor="middle">phone</text>
-        <path d="M268 160 L304 160" stroke="#e9f5ee" stroke-width="2" marker-end="url(#a)"/><text x="286" y="152" fill="#e9f5ee" font-family="Chakra Petch" font-size="11" text-anchor="middle">target</text>
-      </svg>
-      <h2>Set up the phone, then just swing</h2>
-      <p>Stand the phone upright on the ground or a bag, facing you. Get your whole body and both feet in the picture. Settle at address for a second, and it tracks every swing and tells you what went wrong.</p>
-      <div class="row"><button class="go" id="bLive">Start live camera</button><button id="bVideo">Analyse a video</button></div>
+      </svg></div>
+      <h1>Swing Coach</h1>
+      <ol class="steps"><li>Stand your phone upright on the ground about 3 m away, facing you.</li><li>Get your whole body and both feet in the picture.</li><li>Hold your address until it beeps, then swing. It talks you through every swing.</li></ol>
+      <div class="note" id="camNote" hidden></div>
+      <div class="load" id="load" hidden><i id="loadI"></i></div>
+      <button class="go" id="bLive">Start camera</button>
+      <button class="alt" id="bVideo">Check a recorded video instead</button>
       <input type="file" id="file" accept="video/*" hidden>
-      <p class="note" id="liveNote">Live mode needs the camera. Inside the Claude app, open <a href="https://lucajayasekera09-ui.github.io/golf-swing-coach/" id="liveLink">the live version</a> in your phone's browser.</p>
-      <div class="load" id="load"><i id="loadI"></i></div>
     </div>
   </div>
-
-<style>
-.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.node{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
-.node canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:9px;display:block}
-.node .lab{display:flex;justify-content:space-between;align-items:center;font:700 15px "Chakra Petch",sans-serif}
-.node .st{width:12px;height:12px;border-radius:50%;background:var(--line)}
-.node.ok .st{background:var(--good);box-shadow:0 0 8px var(--good)}.node.bad{border-color:var(--bad)}.node.bad .st{background:var(--bad);box-shadow:0 0 8px var(--bad)}
-.node small{font-size:13px;line-height:1.3;color:var(--dim);min-height:2.6em}
-.node.bad small{color:var(--bad)}
-.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.bar button{flex:1 1 auto}
-@media(max-width:600px){.node{padding:6px}.node small{font-size:13px}}
-</style>
-  <div class="rail" id="rail"></div>
-  <div class="bar"><button id="bReplay" disabled>Slow-mo replay</button><button id="bClear">Reset session</button></div>
 </section>
 
 <style>
-.side{display:flex;flex-direction:column;gap:16px}
+.page{padding:calc(16px + env(safe-area-inset-top)) 16px 0;display:flex;flex-direction:column;gap:14px}
+.page>h1{margin:0;font:700 30px/1.1 "Chakra Petch",sans-serif}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
-.card h2{margin:0 0 10px;font:700 20px/1.2 "Chakra Petch",sans-serif}
+.card h2{margin:0 0 12px;font:700 20px/1.2 "Chakra Petch",sans-serif;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font:500 14px Inter;color:var(--dim)}
+.empty{color:var(--dim);font-size:15px;margin:0}
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.node{display:flex;flex-direction:column;gap:5px;cursor:zoom-in;background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:400;border-radius:10px}
+.node canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px;display:block;border:2px solid var(--line)}
+.node.ok canvas{border-color:var(--good)}.node.bad canvas{border-color:var(--bad)}
+.node b{font:700 14px "Chakra Petch"}
+.faultlist{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.faultlist li{border-left:3px solid var(--bad);padding:2px 0 2px 10px}
+.faultlist li b{display:block;font-size:15px}.faultlist li span{font-size:14px;color:var(--dim)}
+.faultlist li.good{border-color:var(--good)}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat b{display:block;font:700 clamp(26px,6vw,36px)/1 "Chakra Petch",sans-serif}
+.stat b{display:block;font:700 clamp(26px,8vw,34px)/1 "Chakra Petch",sans-serif}
 .stat span{font-size:13px;color:var(--dim)}
-.faults{margin-top:14px;display:flex;flex-direction:column;gap:8px}
-.f{display:grid;grid-template-columns:minmax(0,1fr) 3ch;gap:4px 10px;font-size:14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 3ch;gap:4px 10px;font-size:14px;margin-top:10px}
 .f .tr{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .f .tr i{display:block;height:100%;background:var(--bad)}
 .f em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
-.hist{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
-.hist i{width:14px;height:14px;border-radius:4px;background:var(--good)}.hist i.b{background:var(--bad)}
-.empty{color:var(--dim);font-size:15px}
-.swl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.sw{display:flex;gap:10px;align-items:center;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
-.sw b{font-family:"Chakra Petch";min-width:3.5ch}
-.sw span{flex:1;color:var(--dim)}.sw span.e{color:var(--bad)}
-.guide details{border-top:1px solid var(--line);padding:10px 0}
-.guide summary{cursor:pointer;font:700 17px "Chakra Petch",sans-serif;list-style:none;display:flex;gap:10px;align-items:center;min-height:32px}
-.guide summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--track);border-bottom:2px solid var(--track);transform:rotate(-45deg);transition:transform .15s}
-.guide details[open] summary::before{transform:rotate(45deg)}
-.guide p,.guide li{font-size:15px;color:var(--ink);margin:6px 0}
-.guide ul{padding-left:18px;margin:6px 0}
-.guide .no{color:var(--bad)}
-.tiny{font-size:13px;color:var(--dim)}
-</style>
-<style>
-.chart{position:relative;height:150px;margin-bottom:6px}.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart{position:relative;height:150px}.chart svg{position:absolute;inset:0;width:100%;height:100%}
 .chart rect.bk{cursor:pointer}
-.daynav{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.daynav input{flex:1 1 150px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;padding:0 10px}
-.daynav button{min-width:44px}
-.dsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
-.dsum b{display:block;font:700 26px/1 "Chakra Petch",sans-serif}.dsum span{font-size:13px;color:var(--dim)}
-.dsum p{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}
-.dlist{display:flex;flex-direction:column;gap:10px}
-.lsw{border:1px solid var(--line);border-radius:14px;padding:10px}
-.lsw.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
-.lsw header{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:8px}
-.lsw header b{font-family:"Chakra Petch"}.lsw header span{color:var(--dim)}
-.th{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.th figure{margin:0}.th img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:2px solid var(--good);display:block;background:#000;cursor:zoom-in}
-.th figure.b img{border-color:var(--bad)}
-.th figcaption{font:600 12px "Chakra Petch";color:var(--dim);margin-top:2px}
-.lsw p{margin:8px 0 0;font-size:14px;color:var(--bad)}.lsw p.g{color:var(--good)}
+.daynav{display:flex;gap:8px;margin:12px 0}
+.daynav input{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;padding:0 12px}
+.daynav button{min-width:48px;padding:0;font-size:22px}
+.dsum{font-size:14px;color:var(--dim);margin:0 0 10px}
+.dsum b{color:var(--ink);font-weight:600}
+.dlist{display:flex;flex-direction:column;gap:8px}
+.lsw{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:left;font-weight:400;min-height:0;width:100%}
+.lsw img{width:46px;aspect-ratio:9/16;object-fit:cover;border-radius:7px;background:#000;flex:none;border:2px solid var(--good)}
+.lsw.bad img{border-color:var(--bad)}
+.lsw div{flex:1}.lsw b{display:block;font:700 15px "Chakra Petch"}
+.lsw span{font-size:14px;color:var(--bad);display:block;line-height:1.35}.lsw.ok span{color:var(--good)}
+.lsw i{font-style:normal;color:var(--dim);font-size:22px;flex:none;padding-right:4px}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}
 button.danger{background:var(--bad);color:#fff;border-color:transparent}
-.zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
-.zoom img{max-width:100%;max-height:100%;border-radius:12px}
+.tiny{font-size:13px;color:var(--dim);margin:6px 0 0}
 </style>
-<aside class="side">
-  <div class="card">
-    <h2>This session</h2>
-    <div class="stats"><div class="stat"><b id="sN">0</b><span>swings</span></div><div class="stat"><b id="sC">–</b><span>clean</span></div><div class="stat"><b id="sS">0</b><span>clean in a row</span></div></div>
-    <div class="faults" id="faults"><p class="empty">Your most common faults will show here.</p></div>
-    <div class="hist" id="hist" aria-label="Swing history, green clean, red fault"></div>
-    <div class="swl" id="swl"></div>
+<section class="view" id="v-review" aria-label="Review">
+  <div class="page">
+    <h1>Review</h1>
+    <div class="card" id="lastCard">
+      <h2>Last swing <small id="lastWhen"></small></h2>
+      <div class="rail" id="rail"></div>
+      <ul class="faultlist" id="lastFaults"><li class="good"><span>Your last swing shows up here, frame by frame. Tap a frame to make it big.</span></li></ul>
+      <div class="row"><button id="bReplay2" disabled>Replay</button><button id="bShareLast" disabled>Share</button></div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="stats"><div class="stat"><b id="sN">0</b><span>swings</span></div><div class="stat"><b id="sC">–</b><span>clean</span></div><div class="stat"><b id="sS">0</b><span>clean in a row</span></div></div>
+      <div id="faults"></div>
+    </div>
+    <div class="card" id="logCard">
+      <h2>Practice log</h2>
+      <div class="chart" id="chart" aria-label="Swings per day for the last 30 days, with the clean percentage as a line"></div>
+      <p class="tiny">Bars show swings per day, the line shows % clean. Tap a day to open it.</p>
+      <div class="daynav"><button id="dPrev" aria-label="Previous practice day">‹</button><input type="date" id="dPick" aria-label="Jump to date"><button id="dNext" aria-label="Next practice day">›</button></div>
+      <p class="dsum" id="dSum"></p>
+      <div class="dlist" id="dList"></div>
+      <div class="row"><button id="dMore" hidden>Show more</button><button id="dDel" hidden>Delete this day</button></div>
+      <div class="confirm" id="dConfirm" hidden><span>Delete every swing on this day? This can't be undone.</span><button id="dYes" class="danger">Delete</button><button id="dNo">Keep</button></div>
+    </div>
   </div>
-  <div class="card" id="logCard">
-    <h2>Practice log</h2>
-    <div class="fig chart" id="chart" aria-label="Swings per day for the last 30 days, with the clean percentage as a line"></div>
-    <p class="tiny" id="chartNote">Bars: swings per day. Line: % clean. Tap a day to open it.</p>
-    <div class="daynav"><button id="dPrev" aria-label="Previous practice day">‹</button><input type="date" id="dPick" aria-label="Jump to date"><button id="dNext" aria-label="Next practice day">›</button><button id="dToday">Today</button></div>
-    <div class="dsum" id="dSum"></div>
-    <div class="dlist" id="dList"></div>
-    <div class="bar"><button id="dMore" hidden>Show more</button><button id="dDel" hidden>Delete this day</button></div>
-    <div class="confirm" id="dConfirm" hidden><span>Delete every swing on this day? This can't be undone.</span><button id="dYes" class="danger">Delete</button><button id="dNo">Keep</button></div>
+</section>
+
+<style>
+.guide details{border-top:1px solid var(--line);padding:10px 0}
+.guide details:first-of-type{border-top:0}
+.guide summary{cursor:pointer;font:700 18px "Chakra Petch",sans-serif;list-style:none;display:flex;gap:10px;align-items:center;min-height:40px}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--track);border-bottom:2px solid var(--track);transform:rotate(-45deg);transition:transform .15s}
+.guide details[open] summary::before{transform:rotate(45deg)}
+.guide ul{padding-left:20px;margin:6px 0}.guide li{margin:4px 0;font-size:15px}
+.guide .no{color:var(--bad);font-size:15px;margin:6px 0 0}
+</style>
+<section class="view" id="v-guide" aria-label="Guide">
+  <div class="page">
+    <h1>Guide</h1>
+    <div class="card guide">
+      <h2>The four positions</h2>
+      <details open><summary>P1 · the top</summary>
+        <ul><li>Head stays still. Turn around it.</li><li>Hips rotate, they don't slide.</li><li>Club parallel to the ground (full swing). In half swings, hands stop at shoulder height.</li></ul>
+        <p class="no">Your usual error: the head drifts behind the ball and the plane drops.</p></details>
+      <details><summary>P2A · the shift</summary>
+        <ul><li>Before anything else, move the hips toward the target.</li><li>Weight goes from about 80% on the back foot onto the front, and the front knee slides toward the target.</li><li>Back leg stays firm and the head stays still.</li></ul>
+        <p class="no">Don't uncoil from the top and don't try to scoop or lift the ball.</p></details>
+      <details><summary>P2B · impact</summary>
+        <ul><li>Belt buckle starting to face the target.</li><li>Hands ahead of the clubhead in the reverse-K, and the wrist drives the club.</li><li>The trail arm fires and extends.</li></ul>
+        <p class="no">Don't rise up. Stay down and extend.</p></details>
+      <details><summary>P3 · the finish</summary>
+        <ul><li>Keep the energy going through toward the target.</li><li>Weight finishes on the front foot, chest and belt facing the target.</li></ul></details>
+    </div>
+    <div class="card guide">
+      <h2>Getting good tracking</h2>
+      <ul><li>Phone upright, about 3 m away, level with your hips if you can prop it up.</li><li>Whole body and both feet in the picture, with nothing between you and the phone.</li><li>Keep the phone still. Everything is measured against your planted front foot.</li><li>Half swings mode handles back-to-back swings without stopping at address.</li><li>Use it from Safari rather than a Home Screen icon: iPhone Home Screen web apps are unreliable with the camera.</li></ul>
+      <p class="tiny">The camera tracks your body, not the club, so club checks are judged from where your hands are. Your log stays on this phone, in this browser. Use Share on any swing to send it to your laptop or a coach.</p>
+    </div>
   </div>
-  <div class="card guide">
-    <h2>The four positions</h2>
-    <details open><summary>Position 1 · the top</summary>
-      <ul><li>Head stays still. Turn around it.</li><li>Hips rotate, they don't slide.</li><li>Club parallel to the ground (full swing). In half swings, hands stop at shoulder height.</li></ul>
-      <p class="no">Your usual error: the head drifts behind the ball and the plane drops.</p></details>
-    <details><summary>Position 2A · the shift</summary>
-      <ul><li>Before anything else, move the hips toward the target.</li><li>Weight goes from about 80% on the back foot onto the front, and the front knee slides toward the target.</li><li>Back leg stays firm and the head stays still.</li></ul>
-      <p class="no">Don't uncoil from the top and don't try to scoop or lift the ball.</p></details>
-    <details><summary>Position 2B · impact</summary>
-      <ul><li>Belt buckle starting to face the target.</li><li>Hands ahead of the clubhead in the reverse-K, and the wrist drives the club.</li><li>The trail arm fires and extends.</li></ul>
-      <p class="no">Don't rise up. Stay down and extend.</p></details>
-    <details><summary>Position 3 · the finish</summary>
-      <ul><li>Keep the energy going through toward the target.</li><li>Weight finishes on the front foot, chest and belt facing the target.</li></ul></details>
-    <p class="tiny">The camera tracks your body, not the club, so club checks are judged from where your hands are. Keep the phone still: everything is measured against your planted front foot.</p>
-  </div>
-</aside>
-</main>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:560px;background:var(--panel);border-radius:22px 22px 0 0;border:1px solid var(--line);padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;max-height:92dvh;overflow:auto}
+.sheet h2{margin:0;font:700 22px "Chakra Petch",sans-serif;display:flex;justify-content:space-between;align-items:center}
+.sheet label{font-size:14px;color:var(--dim);display:block;margin-bottom:6px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg button{flex:1;border:0;background:none;min-height:42px;border-radius:11px;font-size:15px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+.sheet .hint{font-size:13px;color:var(--dim);margin:6px 0 0}
+.viewer{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column}
+.viewer header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#e9f5ee}
+.viewer header b{flex:1;font:700 18px "Chakra Petch"}
+.viewer header .sh{min-height:44px;font-size:15px;background:#12271d;color:#e9f5ee}
+.vtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.vtrack::-webkit-scrollbar{display:none}
+.vslide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 12px;gap:10px}
+.vslide img,.vslide canvas{max-width:100%;max-height:calc(100dvh - 260px);border-radius:12px;border:2px solid var(--good)}
+.vslide.bad img,.vslide.bad canvas{border-color:var(--bad)}
+.vcap{width:100%;max-width:520px;color:#e9f5ee}
+.vcap b{font:700 20px "Chakra Petch";display:block}.vslide.bad .vcap b{color:var(--bad)}.vslide.ok .vcap b{color:var(--good)}
+.vcap span{font-size:15px;color:#cfe3d8;display:block}
+.vnav{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.vnav button{flex:1;background:#12271d;color:#e9f5ee}
+.toast{position:fixed;left:50%;bottom:calc(var(--tab) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;background:#12271d;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 16px;font-size:14px;max-width:90vw}
+</style>
+
+<nav class="tabs" role="tablist"><div>
+  <button role="tab" aria-selected="true" data-tab="practise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>Practise</button>
+  <button role="tab" aria-selected="false" data-tab="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 16h6"/></svg>Review<i class="badge" id="badge" hidden></i></button>
+  <button role="tab" aria-selected="false" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4l13 4-13 5"/></svg>Guide</button>
+</div></nav>
+
+<div class="sheet" id="settings" hidden><div role="dialog" aria-label="Settings">
+  <h2>Settings <button id="sClose">Done</button></h2>
+  <div><label>How strict</label><div class="seg" id="segK"><button data-k="1.3">Easy</button><button data-k="1">Normal</button><button data-k="0.8">Strict</button></div><p class="hint">Easy only calls clear faults. Strict calls small ones too.</p></div>
+  <div><label>Spoken feedback</label><div class="seg" id="segV"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div><label>Camera</label><div class="seg" id="segC"><button data-c="environment">Back</button><button data-c="user">Front (selfie)</button></div><p class="hint">The front camera lets you watch the screen while you swing.</p></div>
+  <button id="bClear">Start a new session</button>
+</div></div>
+</div>
 
 <script src="engine.js"></script>
 <script type="module">
@@ -228,88 +278,98 @@ const POS_SHORT = { '1': 'P1', '2a': 'P2A', '2b': 'P2B', '3': 'P3' };
 const POS_SUB = { '1': 'Top', '2a': 'Shift', '2b': 'Impact', '3': 'Finish' };
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[27,29],[28,30]];
 const PARTS = { head: [], hips: [[23,24],[11,23],[12,24]], hands: [[13,15],[14,16]], leadArm: [[11,13],[13,15]], arms: [[11,13],[13,15],[12,14],[14,16]], shoulders: [[11,12]] };
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const inClaude = location.hostname !== 'lucajayasekera09-ui.github.io' && location.hostname !== 'localhost';
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 let mode = 'full', strict = 1, voiceOn = true, facing = 'environment';
 let landmarker = null, landmarkerFull = null, running = null, stream = null;
 const engine = E.createEngine({ mode, strict });
 let ring = [], trail = [], last = null, session = [], replaying = false, tts = null;
 
-try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; } catch (e) {}
-const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; } catch (e) {}
+const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing })); } catch (e) {} };
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
-// ---------- top controls ----------
-function setMode(m) { mode = m; engine.setMode(m); $('mFull').setAttribute('aria-pressed', m === 'full'); $('mHalf').setAttribute('aria-pressed', m === 'half'); save(); }
-$('mFull').onclick = () => setMode('full'); $('mHalf').onclick = () => setMode('half');
-document.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); document.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); }; b.setAttribute('aria-pressed', +b.dataset.k === strict); });
+// ---------- tabs ----------
+function tab(name) {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
+  if (name === 'review') { $('badge').hidden = true; refreshLog(); }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+// ---------- settings ----------
+function setMode(m) { mode = m; engine.setMode(m); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); save(); }
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function paintSettings() {
+  document.querySelectorAll('#segK button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === strict));
+  document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === voiceOn));
+  document.querySelectorAll('#segC button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === facing));
+}
+document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); save(); paintSettings(); });
+document.querySelectorAll('#segV button').forEach(b => b.onclick = () => { voiceOn = b.dataset.v === '1'; save(); paintSettings(); });
+document.querySelectorAll('#segC button').forEach(b => b.onclick = () => { const was = facing; facing = b.dataset.c; save(); paintSettings(); if (running === 'live' && was !== facing) switchCamera(); });
+$('bSettings').onclick = () => { paintSettings(); $('settings').hidden = false; };
+$('sClose').onclick = () => { $('settings').hidden = true; };
+$('settings').onclick = e => { if (e.target === $('settings')) $('settings').hidden = true; };
 setMode(mode); engine.setStrict(strict);
-const inClaude = location.hostname !== 'lucajayasekera09-ui.github.io';
-if (!inClaude) $('liveNote').textContent = 'Everything runs on your phone. No video leaves it.';
-
-// ---------- rail ----------
-$('rail').innerHTML = POS.map(p => `<div class="node" id="n${p}"><div class="lab"><span>${POS_SHORT[p]} <span class="tiny">${POS_SUB[p]}</span></span><i class="st"></i></div><canvas width="180" height="320"></canvas><small>Waiting</small></div>`).join('');
 
 // ---------- status / voice ----------
-function status(text, cls) { $('statusT').textContent = text; $('status').className = 'pill ' + (cls || ''); }
+function status(text, cls) { $('statusT').textContent = text; $('status').className = 'pill status ' + (cls || ''); }
 let audio;
 function beep(good) {
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const notes = good ? [660, 990] : [220, 180];
-    notes.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = good ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, audio.currentTime + i * 0.13); g.gain.exponentialRampToValueAtTime(good ? 0.25 : 0.12, audio.currentTime + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * 0.13 + 0.12); o.connect(g).connect(audio.destination); o.start(audio.currentTime + i * 0.13); o.stop(audio.currentTime + i * 0.13 + 0.14); });
+    notes.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + i * 0.13; o.type = good ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(good ? 0.25 : 0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.14); });
   } catch (e) {}
 }
 function say(text) {
   if (!voiceOn) return;
-  if ('speechSynthesis' in window && !inClaude) {
+  if (tts && inClaude) { tts.speak(text, { language: 'en' }).catch(() => {}); return; }
+  if ('speechSynthesis' in window) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.lang = 'en-AU';
-    const v = speechSynthesis.getVoices().find(v => v.lang === 'en-AU') || speechSynthesis.getVoices().find(v => /^en/.test(v.lang)); if (v) u.voice = v;
-    speechSynthesis.speak(u); return;
+    const vs = speechSynthesis.getVoices(), v = vs.find(v => v.lang === 'en-AU') || vs.find(v => /^en/.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
   }
-  if (tts) { tts.speak(text, { language: 'en' }).catch(() => {}); return; }
-  if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; speechSynthesis.speak(u); }
 }
 function unlockVoice() {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
   if ('speechSynthesis' in window && !inClaude) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 }
 if (window.claude && window.claude.use) window.claude.use('tts').then(t => { tts = t; }).catch(() => {});
-$('bVoice').onclick = () => { voiceOn = !voiceOn; $('bVoice').textContent = voiceOn ? 'Voice on' : 'Voice off'; $('bVoice').setAttribute('aria-pressed', voiceOn); save(); };
-$('bVoice').textContent = voiceOn ? 'Voice on' : 'Voice off';
 
 // ---------- model loading ----------
 async function loadModel(which) {
   const { FilesetResolver, PoseLandmarker } = await import('./vision_bundle.mjs');
-  $('load').style.display = 'block';
+  $('load').hidden = false; $('loadI').style.width = '5%';
   let buf;
   const res = await fetch(`models/pose_landmarker_${which}.task`).catch(() => null);
   if (res && res.ok) {
     const total = +res.headers.get('content-length') || (which === 'full' ? 9398198 : 5777746);
     const reader = res.body.getReader(); const chunks = []; let got = 0;
-    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadI').style.width = Math.min(100, got / total * 100) + '%'; }
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadI').style.width = Math.min(95, got / total * 95) + '%'; }
     buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
   } else {
-    // Inside Claude the model ships as a script
     $('loadI').style.width = '40%';
     const b64 = (await import(`./models/pose_landmarker_${which}.js`)).default;
     const bin = atob(b64); buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    $('loadI').style.width = '100%';
   }
   status('Starting tracker…');
   const fs = await FilesetResolver.forVisionTasks(new URL('wasm', location.href).href.replace(/\/$/, ''));
   const make = d => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
   let lmk; try { lmk = await make('GPU'); } catch (e) { lmk = await make('CPU'); }
-  $('load').style.display = 'none';
+  $('loadI').style.width = '100%'; $('load').hidden = true;
   return lmk;
 }
 
 // ---------- drawing ----------
 const ov = $('ov'), octx = ov.getContext('2d');
 function fit(W, H, cw, ch) { const s = Math.min(cw / W, ch / H); return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 }; }
-function sizeCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
+function sizeCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (w && h && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; } return d; }
 
-// Draws the tracking overlay. m maps image px -> canvas px.
 function drawPose(ctx, lm, W, H, m, opt) {
   opt = opt || {};
   const P = i => [m.ox + lm[i][0] * W * m.s, m.oy + lm[i][1] * H * m.s];
@@ -321,29 +381,25 @@ function drawPose(ctx, lm, W, H, m, opt) {
   for (const [a, b] of BONES) {
     if (!vis(a) || !vis(b)) continue;
     const isBad = bad.has(a + '-' + b);
-    ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : isBad ? '#ff4766' : (opt.color || '#46e3ff');
+    ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : isBad ? '#ff4766' : '#46e3ff';
     ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = opt.ghost ? 0 : isBad ? 16 : 10;
     ctx.lineWidth = isBad ? lw * 1.7 : lw;
-    if (opt.ghost) ctx.setLineDash([5, 5]); else ctx.setLineDash([]);
+    ctx.setLineDash(opt.ghost ? [5, 5] : []);
     const [x1, y1] = P(a), [x2, y2] = P(b); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
   ctx.setLineDash([]); ctx.shadowBlur = 0;
   if (!opt.ghost) for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { if (!vis(i)) continue; const [x, y] = P(i); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, lw * 0.9, 0, 7); ctx.fill(); }
-  // head ring
   const [hx, hy] = P(0), sw = Math.abs(lm[11][0] - lm[12][0]) * W * m.s, r = Math.max(10, sw * 0.42);
   const headBad = hot.includes('head');
-  ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : headBad ? '#ff4766' : (opt.color || '#46e3ff');
+  ctx.strokeStyle = opt.ghost ? 'rgba(233,245,238,.35)' : headBad ? '#ff4766' : '#46e3ff';
   ctx.lineWidth = headBad ? lw * 1.4 : lw * 0.8; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = headBad ? 18 : 6;
   if (opt.ghost) ctx.setLineDash([5, 5]);
   ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
   return { P, r };
 }
-
-// Guides that come from the address position: head box, hip line, target arrow, lead foot anchor.
 function drawGuides(ctx, base, W, H, m, live, scale) {
   if (!base) return;
-  const X = x => m.ox + x * m.s, Y = y => m.oy + y * m.s, S = base.S * m.s, sc = scale || 1;
-  const hb = S * 0.55;
+  const X = x => m.ox + x * m.s, Y = y => m.oy + y * m.s, S = base.S * m.s, sc = scale || 1, hb = S * 0.55;
   ctx.save();
   ctx.lineWidth = 2 * sc; ctx.setLineDash([7 * sc, 6 * sc]);
   ctx.strokeStyle = live && live.headOut ? '#ff4766' : 'rgba(62,224,127,.9)';
@@ -356,11 +412,10 @@ function drawGuides(ctx, base, W, H, m, live, scale) {
   ctx.strokeStyle = ctx.fillStyle = 'rgba(233,245,238,.85)'; ctx.lineWidth = 2 * sc;
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + base.dir * S * 1.2, ay); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ax + base.dir * S * 1.35, ay); ctx.lineTo(ax + base.dir * S * 1.1, ay - 7 * sc); ctx.lineTo(ax + base.dir * S * 1.1, ay + 7 * sc); ctx.fill();
-  ctx.font = `600 ${Math.round(12 * sc)}px "Chakra Petch"`; ctx.textAlign = 'center';
+  ctx.font = `600 ${Math.round(12 * sc)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'center';
   ctx.fillText('TARGET', ax + base.dir * S * 0.6, ay + 16 * sc);
   ctx.restore();
 }
-
 function drawTrail(ctx, pts, m, scale) {
   if (pts.length < 2) return;
   const sc = scale || 1;
@@ -373,10 +428,9 @@ function drawTrail(ctx, pts, m, scale) {
   }
   ctx.restore();
 }
-
 function tag(ctx, x, y, text, color, sc) {
   sc = sc || 1; ctx.save();
-  ctx.font = `700 ${Math.round(13 * sc)}px "Chakra Petch"`;
+  ctx.font = `700 ${Math.round(13 * sc)}px "Chakra Petch", sans-serif`;
   const w = ctx.measureText(text).width + 14 * sc, h = 22 * sc;
   x = Math.max(4, Math.min(ctx.canvas.width - w - 4, x)); y = Math.max(4, Math.min(ctx.canvas.height - h - 4, y));
   ctx.fillStyle = 'rgba(4,14,9,.85)'; ctx.strokeStyle = color; ctx.lineWidth = 1.5 * sc;
@@ -385,10 +439,10 @@ function tag(ctx, x, y, text, color, sc) {
   ctx.restore();
 }
 
-// ---------- frame snapshots for freeze frames and replay ----------
+// ---------- snapshots for freeze frames and replay ----------
 async function snap(src, t) {
   try {
-    const W = src.videoWidth, H = src.videoHeight, w = 240, h = Math.round(240 * H / W);
+    const W = src.videoWidth, H = src.videoHeight, w = 270, h = Math.round(270 * H / W);
     const bmp = await createImageBitmap(src, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' });
     ring.push({ t, bmp });
     while (ring.length && ring[0].t < t - 7) { const r = ring.shift(); if (!r.keep) r.bmp.close(); }
@@ -397,55 +451,95 @@ async function snap(src, t) {
 function clearRing() { ring.forEach(r => { if (!r.keep) r.bmp.close(); }); ring.length = 0; trail = []; }
 const nearest = (arr, t) => arr.reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b, arr[0]);
 
-function drawFrame(canvas, item, f, base, parts, posLabel, W, H, opt) {
-  const ctx = canvas.getContext('2d'); opt = opt || {};
-  ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+function drawFrame(canvas, item, f, base, parts, posLabel, W, H) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const m = fit(W, H, canvas.width, canvas.height), sc = canvas.width / 260;
   if (item) ctx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (base && base.lm) drawPose(ctx, base.lm, W, H, m, { ghost: true, scale: sc });
   drawGuides(ctx, base, W, H, m, null, sc);
-  if (opt.trail) drawTrail(ctx, opt.trail, m, sc);
   if (f) {
-    const { P, r } = drawPose(ctx, f.lm, W, H, m, { parts, scale: sc });
-    if (parts.includes('head')) { const [x, y] = P(0); const bx = m.ox + base.nose.x * m.s, by = m.oy + base.nose.y * m.s; ctx.save(); ctx.strokeStyle = '#ff4766'; ctx.lineWidth = 2.5 * sc; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
+    const { P } = drawPose(ctx, f.lm, W, H, m, { parts, scale: sc });
+    if (parts.includes('head')) { const [x, y] = P(0); ctx.save(); ctx.strokeStyle = '#ff4766'; ctx.lineWidth = 2.5 * sc; ctx.beginPath(); ctx.moveTo(m.ox + base.nose.x * m.s, m.oy + base.nose.y * m.s); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
     if (parts.includes('hips')) { const hx = m.ox + f.hip.x * m.s, hy = m.oy + f.hip.y * m.s; ctx.save(); ctx.strokeStyle = '#ff4766'; ctx.shadowColor = '#ff4766'; ctx.shadowBlur = 12; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(hx, hy - base.S * m.s * 0.8); ctx.lineTo(hx, hy + base.S * m.s * 1.4); ctx.stroke(); ctx.restore(); }
   }
   if (posLabel) tag(ctx, 8 * sc, 8 * sc, posLabel, parts.length ? '#ff4766' : '#3ee07f', sc);
 }
 
+// ---------- share a swing as one image (to a laptop, a coach, Photos) ----------
+async function shareSwing(v) {
+  const imgs = await Promise.all(v.imgs.map(src => new Promise(res => {
+    if (!src) return res(null);
+    if (src instanceof HTMLCanvasElement) return res(src);
+    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+  })));
+  const cw = 270, ch = 480, pad = 16, W = cw * 4 + pad * 5;
+  const bad = {}; v.errs.forEach(id => (bad[E.MSG[id].pos] = bad[E.MSG[id].pos] || []).push(id));
+  const lines = v.errs.length ? v.errs.map(id => `${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}. ${E.MSG[id].fix}`) : ['Clean swing. All four positions on track.'];
+  const H = 80 + ch + 40 + lines.length * 30 + 30;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#06110c'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#e9f5ee'; x.font = '700 30px "Chakra Petch", sans-serif'; x.fillText('Swing Coach', pad, 48);
+  x.fillStyle = '#8fb3a1'; x.font = '500 20px Inter, sans-serif'; x.textAlign = 'right'; x.fillText(v.title + (v.when ? ' · ' + v.when : ''), W - pad, 48); x.textAlign = 'left';
+  POS.forEach((p, i) => {
+    const X = pad + i * (cw + pad), Y = 70;
+    x.fillStyle = '#000'; x.fillRect(X, Y, cw, ch);
+    if (imgs[i]) x.drawImage(imgs[i], X, Y, cw, ch);
+    x.strokeStyle = bad[p] ? '#ff4766' : '#3ee07f'; x.lineWidth = 4; x.strokeRect(X + 2, Y + 2, cw - 4, ch - 4);
+    x.fillStyle = bad[p] ? '#ff4766' : '#3ee07f'; x.font = '700 20px "Chakra Petch", sans-serif'; x.fillText(`${POS_SHORT[p]} ${POS_SUB[p]}`, X, Y + ch + 28);
+  });
+  x.font = '500 20px Inter, sans-serif';
+  lines.forEach((l, i) => { x.fillStyle = v.errs.length ? '#ffb3c0' : '#3ee07f'; x.fillText(l.length > 110 ? l.slice(0, 108) + '…' : l, pad, 70 + ch + 70 + i * 30); });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const name = `swing-${(v.when || 'last').replace(/[^0-9a-z]+/gi, '-')}.png`;
+  const file = new File([blob], name, { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Swing Coach', text: lines.join('\n') }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved the swing as an image'); }
+  catch (e) { toast('Sharing isn’t available here. Use the live version in Safari.'); }
+}
+
 // ---------- results ----------
+$('rail').innerHTML = POS.map(p => `<button class="node" id="n${p}" aria-label="${POS_SHORT[p]} ${POS_SUB[p]}"><canvas width="270" height="480"></canvas><b>${POS_SHORT[p]} <span class="tiny">${POS_SUB[p]}</span></b></button>`).join('');
+$('dots').innerHTML = POS.map(p => `<span id="dot${p}">${POS_SHORT[p]}</span>`).join('');
+POS.forEach((p, i) => $('n' + p).onclick = () => { if (last) openViewer(last.view, i); });
+
 function showResult(ev, src) {
   const res = ev.result, base = ev.base, W = src.W, H = src.H;
   const byPos = { '1': [], '2a': [], '2b': [], '3': [] };
   res.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
   const idxOf = { '1': res.idx.top, '2a': res.idx.p2a, '2b': res.idx.imp, '3': res.idx.p3 };
-  const thumbs = {};
   POS.forEach(p => {
     const node = $('n' + p), cv = node.querySelector('canvas'), f = ev.frames[idxOf[p]];
     const item = src.ring.length ? nearest(src.ring, f.t) : null;
-    const parts = byPos[p].map(id => E.PART[id]);
-    drawFrame(cv, item, f, base, parts, POS_SHORT[p], W, H);
+    drawFrame(cv, item, f, base, byPos[p].map(id => E.PART[id]), POS_SHORT[p], W, H);
     node.className = 'node ' + (byPos[p].length ? 'bad' : 'ok');
-    node.querySelector('small').textContent = byPos[p].length ? byPos[p].map(id => E.MSG[id].title).join(' · ') : 'Good';
-    thumbs[p] = item;
+    $('dot' + p).className = byPos[p].length ? 'bad' : 'ok';
   });
   const ok = !res.errs.length, first = res.errs[0];
-  $('verdict').className = 'verdict show ' + (ok ? 'ok' : 'bad');
-  $('vT').textContent = ok ? 'Clean swing' : `${E.POS_NAME[E.MSG[first].pos]}: ${E.MSG[first].title}`;
-  $('vP').textContent = ok ? 'All four positions on track.' : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more below)` : '');
-  clearTimeout(showResult.tm); showResult.tm = setTimeout(() => $('verdict').classList.remove('show'), 6000);
+  $('vT').textContent = ok ? 'Clean swing' : `${POS_SHORT[E.MSG[first].pos]}: ${E.MSG[first].title}`;
+  $('vP').textContent = ok ? 'All four positions on track. Keep going.' : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more)` : '');
+  $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad'); $('verdict').hidden = false; $('dots').hidden = false; $('quick').hidden = false;
+  $('verdict').style.animation = 'none'; void $('verdict').offsetWidth; $('verdict').style.animation = '';
+  const when = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+  $('lastWhen').textContent = when;
+  $('lastFaults').innerHTML = ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join('');
   beep(ok); setTimeout(() => say(E.speech(res)), 350);
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
   renderSession();
-  // keep frames for slow-mo replay of this swing
   if (last && last.keep) last.keep.forEach(r => { r.keep = false; if (!ring.includes(r)) r.bmp.close(); });
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
-  last = { ev, W, H, keep, byPos, idxOf };
+  last = { ev, W, H, keep, byPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
+  $('bReplay2').disabled = false; $('bShareLast').disabled = false;
+  if (!$('v-review').classList.contains('on')) $('badge').hidden = false;
   logSwing(res);
-  $('bReplay').disabled = false;
 }
+$('verdict').onclick = () => { if (last) tab('review'); };
+$('bReview').onclick = () => tab('review');
+$('bShareLast').onclick = () => { if (last) shareSwing(last.view); };
 
 function renderSession() {
   const n = session.length, clean = session.filter(s => s.ok).length;
@@ -453,50 +547,82 @@ function renderSession() {
   $('sN').textContent = n; $('sC').textContent = n ? Math.round(clean / n * 100) + '%' : '–'; $('sS').textContent = streak;
   $('count').textContent = n + (n === 1 ? ' swing' : ' swings');
   const tally = {}; session.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
-  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  $('faults').innerHTML = top.length ? top.map(([id, c]) => `<div class="f"><span>${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}</span><em>${c}</em><div class="tr"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>`).join('') : `<p class="empty">${n ? 'No faults yet. Keep it going.' : 'Your most common faults will show here.'}</p>`;
-  $('hist').innerHTML = session.slice(-60).map(s => `<i class="${s.ok ? '' : 'b'}" title="${s.ok ? 'Clean' : 'Fault'}"></i>`).join('');
-  $('swl').innerHTML = session.slice(-6).reverse().map((s, i) => `<div class="sw"><b>#${n - i}</b><span class="${s.ok ? '' : 'e'}">${s.ok ? 'Clean' : s.errs.map(e => POS_SHORT[E.MSG[e].pos] + ' ' + E.MSG[e].title).join(', ')}</span></div>`).join('');
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  $('faults').innerHTML = top.length ? top.map(([id, c]) => `<div class="f"><span>${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}</span><em>${c}</em><div class="tr"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>`).join('') : `<p class="empty" style="margin-top:12px">${n ? 'No faults yet. Keep it going.' : 'Your most common faults show up here.'}</p>`;
 }
-$('bClear').onclick = () => { session = []; renderSession(); POS.forEach(p => { const n = $('n' + p); n.className = 'node'; n.querySelector('small').textContent = 'Waiting'; n.querySelector('canvas').getContext('2d').clearRect(0, 0, 999, 999); }); };
+$('bClear').onclick = () => { session = []; renderSession(); $('settings').hidden = true; toast('New session started'); };
+
+// ---------- full-screen frame viewer ----------
+function openViewer(v, start) {
+  const el = document.createElement('div'); el.className = 'viewer'; el.setAttribute('role', 'dialog');
+  const bad = {}; v.errs.forEach(id => (bad[E.MSG[id].pos] = bad[E.MSG[id].pos] || []).push(id));
+  el.innerHTML = `<header><b></b><button class="sh">Share</button><button class="round" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#e9f5ee" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="vtrack"></div><div class="vnav"><button data-d="-1">‹ Previous</button><button data-d="1">Next ›</button></div>`;
+  el.querySelector('header b').textContent = v.title;
+  const track = el.querySelector('.vtrack');
+  POS.forEach((p, i) => {
+    const s = document.createElement('div'); s.className = 'vslide ' + (bad[p] ? 'bad' : 'ok');
+    const src = v.imgs[i];
+    let media;
+    if (src instanceof HTMLCanvasElement) { media = document.createElement('canvas'); media.width = src.width; media.height = src.height; media.getContext('2d').drawImage(src, 0, 0); }
+    else { media = document.createElement('img'); media.src = src || ''; media.alt = POS_SHORT[p]; }
+    const cap = document.createElement('div'); cap.className = 'vcap';
+    const b = document.createElement('b'); b.textContent = `${POS_SHORT[p]} · ${POS_SUB[p]}: ${bad[p] ? bad[p].map(id => E.MSG[id].title).join(', ') : 'Good'}`;
+    const sp = document.createElement('span'); sp.textContent = bad[p] ? bad[p].map(id => E.MSG[id].fix).join(' ') : 'This position was on track.';
+    cap.append(b, sp); s.append(media, cap); track.appendChild(s);
+  });
+  const go = i => track.children[Math.max(0, Math.min(3, i))].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  const cur = () => Math.round(track.scrollLeft / track.clientWidth);
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => go(cur() + +b.dataset.d));
+  const close = () => { el.remove(); document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(cur() + 1); if (e.key === 'ArrowLeft') go(cur() - 1); };
+  document.addEventListener('keydown', key);
+  el.querySelector('.round').onclick = close;
+  el.querySelector('.sh').onclick = () => shareSwing(v);
+  document.body.appendChild(el);
+  requestAnimationFrame(() => track.scrollLeft = track.clientWidth * (start || 0));
+}
 
 // ---------- slow-mo replay on the stage ----------
-$('bReplay').onclick = async () => {
+async function replay() {
   if (!last || replaying) return;
-  replaying = true; $('bReplay').textContent = 'Replaying…';
+  tab('practise');
+  replaying = true; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
   const { ev, W, H, keep, byPos, idxOf } = last, frames = ev.frames;
   const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
-  const d = sizeCanvas(ov);
-  const pts = [];
+  const d = sizeCanvas(ov), pts = [];
   for (let i = 0; i < frames.length; i++) {
     const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
     const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
     const item = keep.length ? nearest(keep, f.t) : null;
-    octx.clearRect(0, 0, ov.width, ov.height);
-    if (item) { const m = fit(W, H, ov.width, ov.height); octx.fillStyle = '#000'; octx.fillRect(0, 0, ov.width, ov.height); octx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s); }
     const m = fit(W, H, ov.width, ov.height);
+    octx.fillStyle = '#000'; octx.fillRect(0, 0, ov.width, ov.height);
+    if (item) octx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s);
     drawGuides(octx, ev.base, W, H, m, null, d);
     drawTrail(octx, pts, m, d);
     drawPose(octx, f.lm, W, H, m, { parts, scale: d });
+    tag(octx, 12 * d, 110 * d, 'SLOW-MO', '#46e3ff', d);
     if (p) {
       const msg = byPos[p].length ? E.MSG[byPos[p][0]].title : 'Good';
-      tag(octx, 12 * d, ov.height - 60 * d, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.3);
-      await new Promise(r => setTimeout(r, 1300));
-    } else await new Promise(r => setTimeout(r, 110));
+      tag(octx, 12 * d, ov.height * 0.6, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.4);
+      await new Promise(r => setTimeout(r, 1400));
+    } else await new Promise(r => setTimeout(r, 120));
   }
   await new Promise(r => setTimeout(r, 600));
   octx.clearRect(0, 0, ov.width, ov.height);
   replaying = false; $('bReplay').textContent = 'Slow-mo replay';
-};
+  if (!running) $('start').hidden = false;
+}
+$('bReplay').onclick = replay; $('bReplay2').onclick = replay;
 
-// ---------- per-frame processing (shared by live and video) ----------
+// ---------- per-frame processing ----------
+const inAddress = f => f && f.hand.y - f.sh.y > Math.abs(f.sw);
 function process(t, result, src) {
   const lm = result && result.landmarks && result.landmarks[0] ? result.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
   const ev = engine.push(t, lm, src.W, src.H);
   if (ev) {
-    if (ev.type === 'address') { status('Locked in. Swing when ready', 'live'); beep(true); }
+    if (ev.type === 'address') { status('Locked in. Swing!', 'live'); beep(true); }
     if (ev.type === 'start') status('Swing detected', 'swing');
-    if (ev.type === 'swing') { status('Ready for the next one', 'live'); showResult(ev, src); }
+    if (ev.type === 'swing') { status('Next one when ready', 'live'); showResult(ev, src); }
     if (ev.type === 'abort') status('Settle at address', 'live');
     if (ev.type === 'lost') status('Step into the frame', '');
   }
@@ -510,8 +636,7 @@ function process(t, result, src) {
     let live = null;
     if (base && f && engine.state !== 'search') {
       const ox = base.la && f.la ? f.la.x - base.la.x : 0;
-      const dx = (f.nose.x - ox - base.nose.x) / base.S;
-      live = { headOut: Math.abs(dx) > 0.28 * strict };
+      live = { headOut: Math.abs((f.nose.x - ox - base.nose.x) / base.S) > 0.28 * strict };
     }
     if (engine.state !== 'search') drawGuides(octx, base, src.W, src.H, m, live, d);
     drawTrail(octx, trail, m, d);
@@ -519,70 +644,73 @@ function process(t, result, src) {
     if (engine.state === 'search') status(inAddress(f) ? 'Hold still…' : 'Take your address', '');
   } else if (engine.state === 'search') status('Step into the frame', '');
 }
-const inAddress = f => f && f.hand.y - f.sh.y > Math.abs(f.sw);
 
 // ---------- live camera ----------
+function camHelp(e) {
+  const n = e && e.name;
+  if (inClaude) return 'The camera is switched off inside Claude. Open <a href="' + LIVE_URL + '">the live version</a> in Safari, or check a recorded video here.';
+  if (!navigator.mediaDevices) return 'This browser won’t give the page a camera. Open it in Safari or Chrome.';
+  if (n === 'NotAllowedError') return standalone
+    ? 'Camera permission was refused. iPhone Home Screen web apps often forget or block camera permission. Tap Start camera again and choose Allow.'
+    : 'Camera permission was refused. Tap “aA” in Safari’s address bar › Website Settings › Camera › Allow, then tap Start camera again.';
+  if (n === 'NotReadableError' || n === 'AbortError') return 'The camera is busy. Close any other app using it (FaceTime, Camera, another tab) and try again.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera found for that setting. Try switching between front and back in Settings.';
+  return 'The camera didn’t start' + (n ? ` (${n})` : '') + '. Try again, or open the link in Safari.';
+}
+const openCam = face => navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
 async function startLive() {
   unlockVoice();
-  $('bLive').disabled = true; status('Opening camera…');
+  $('bLive').disabled = true; $('camNote').hidden = true; status('Opening camera…');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
+    if (!navigator.mediaDevices) throw { name: 'NoMediaDevices' };
+    stream = await openCam(facing);
   } catch (e) {
     $('bLive').disabled = false; status('Camera blocked');
-    $('liveNote').innerHTML = inClaude ? 'The camera is switched off inside Claude. Open <a href="' + LIVE_URL + '">the live version</a> in Safari or Chrome on your phone, or use Analyse a video here.' : 'Allow camera access for this site in your browser settings, then try again.';
-    return;
+    $('camNote').innerHTML = camHelp(e) + (standalone && !inClaude ? '<br><br>Most reliable on iPhone: <a href="' + LIVE_URL + '" target="_blank" rel="noopener">open it in Safari</a> instead of the Home Screen icon.' : '');
+    $('camNote').hidden = false; return;
   }
-  const v = $('vid'); v.srcObject = stream; v.muted = true; await v.play();
-  if (!landmarker) { status('Loading tracker…'); landmarker = await loadModel('lite'); }
-  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bFlip').style.display = ''; $('bLive').disabled = false;
+  const v = $('vid'); v.srcObject = stream; v.muted = true;
+  try { await v.play(); } catch (e) {}
+  if (!landmarker) { status('Loading tracker…'); try { landmarker = await loadModel('lite'); } catch (e) { $('camNote').textContent = 'The body tracker couldn’t load on this browser. Try Safari or Chrome.'; $('camNote').hidden = false; $('bLive').disabled = false; return; } }
+  $('start').hidden = true; $('bStop').hidden = false; $('bLive').disabled = false;
   engine.reset(); clearRing(); status('Take your address', '');
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
-  let lastT = -1;
+  let lastT = -1, frozen = 0;
   const loop = () => {
     if (running !== 'live') return;
-    if (v.currentTime !== lastT && v.readyState >= 2) {
-      lastT = v.currentTime; src.W = v.videoWidth; src.H = v.videoHeight;
+    if (v.readyState >= 2 && v.currentTime !== lastT) {
+      lastT = v.currentTime; frozen = 0; src.W = v.videoWidth; src.H = v.videoHeight;
       const now = performance.now();
-      let r = null; try { r = landmarker.detectForVideo(v, now); } catch (e) { status('Tracker error on this browser', ''); }
-      snap(v, now / 1000);
-      process(now / 1000, r, src);
+      let r = null; try { r = landmarker.detectForVideo(v, now); } catch (e) {}
+      snap(v, now / 1000); process(now / 1000, r, src);
+    } else if (++frozen > 180) {
+      frozen = 0; v.play().catch(() => {});
+      if (stream && stream.getVideoTracks().every(t => t.readyState === 'ended')) status('Camera stopped. Tap ■ then Start camera', '');
     }
     requestAnimationFrame(loop);
   };
   running = 'live'; loop();
+}
+async function switchCamera() {
+  const v = $('vid');
+  status('Switching camera…');
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  let next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).catch(() => null);
+  if (!next) next = await openCam(facing).catch(() => null);
+  if (!next) { status('Camera blocked'); return; }
+  stream = next; v.srcObject = stream; await v.play().catch(() => {});
+  engine.reset(); clearRing(); status('Take your address', '');
 }
 function stop() {
   running = null;
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   const v = $('vid'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
   octx.clearRect(0, 0, ov.width, ov.height);
-  $('start').style.display = 'flex'; $('ctl').style.display = 'none'; status('Ready');
+  $('start').hidden = false; $('bStop').hidden = true; status('Ready');
 }
 $('bLive').onclick = startLive;
 $('bStop').onclick = stop;
-// Swap cameras without stopping the tracker: try the other facing mode, then fall back to the next camera in the list.
-$('bFlip').onclick = async () => {
-  if (running !== 'live') return;
-  const v = $('vid'), want = facing === 'environment' ? 'user' : 'environment';
-  status('Switching camera…');
-  const cur = stream && stream.getVideoTracks()[0], curId = cur && cur.getSettings().deviceId;
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  let next = null;
-  try { next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: want }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); } catch (e) {}
-  if (!next) {
-    try {
-      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      const other = cams.find(c => c.deviceId && c.deviceId !== curId);
-      if (other) next = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: other.deviceId } }, audio: false });
-    } catch (e) {}
-  }
-  if (!next) {
-    next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }).catch(() => null);
-    status(next ? 'Only one camera available' : 'Camera blocked'); if (!next) return;
-  } else facing = want;
-  stream = next; v.srcObject = stream; await v.play().catch(() => {});
-  engine.reset(); clearRing(); status('Take your address', '');
-};
+document.addEventListener('visibilitychange', () => { if (document.hidden && running === 'live') stop(); });
 
 // ---------- recorded video ----------
 $('bVideo').onclick = () => { unlockVoice(); $('file').click(); };
@@ -592,81 +720,74 @@ $('file').onchange = async () => {
   if (!landmarkerFull) { status('Loading tracker…'); landmarkerFull = await loadModel('full'); }
   const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.muted = true;
   await new Promise(r => v.onloadedmetadata = r);
-  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bFlip').style.display = 'none';
+  $('start').hidden = true; $('bStop').hidden = false;
   engine.reset(); clearRing();
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
-  running = 'video'; let found = 0, tsBase = performance.now(), okFrames = 0, badFrames = 0;
-  status('Analysing… 0%', 'swing');
+  running = 'video'; const tsBase = performance.now(); let okFrames = 0, badFrames = 0;
+  status('Checking… 0%', 'swing');
   const before = session.length;
   v.playbackRate = 0.5;
-  await v.play();
+  await v.play().catch(() => {});
   await new Promise(done => {
     const step = (now, meta) => {
       if (running !== 'video') return done();
       const t = meta.mediaTime;
       let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; }
       snap(v, t); process(t, r, src);
-      status(`Analysing… ${Math.round(t / v.duration * 100)}%`, 'swing');
+      status(`Checking… ${Math.round(t / v.duration * 100)}%`, 'swing');
       if (v.ended || t >= v.duration - 0.05) return done();
       v.requestVideoFrameCallback(step);
     };
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step);
-    else { const iv = setInterval(() => { if (running !== 'video' || v.ended) { clearInterval(iv); return done(); } const t = v.currentTime; process(t, landmarkerFull.detectForVideo(v, tsBase + t * 1000), src); snap(v, t); }, 33); }
+    else { const iv = setInterval(() => { if (running !== 'video' || v.ended) { clearInterval(iv); return done(); } const t = v.currentTime; let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; } process(t, r, src); snap(v, t); }, 33); }
     v.onended = () => setTimeout(done, 300);
   });
-  found = session.length - before;
-  const sw = session.slice(before), tally = {};
+  const sw = session.slice(before), found = sw.length, tally = {};
   sw.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const topE = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  const summary = !okFrames && badFrames ? 'The body tracker could not run on this device or browser. Try the live version in Safari or Chrome.' : !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
+  const summary = !okFrames && badFrames ? 'The body tracker couldn’t run on this browser. Try the live version in Safari or Chrome.' : !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
   status(found ? `Done · ${found} swing${found > 1 ? 's' : ''}` : 'No swings found', 'live');
-  $('verdict').className = 'verdict show ' + (found && !topE ? 'ok' : 'bad'); $('vT').textContent = found ? 'Video summary' : 'No swings found'; $('vP').textContent = summary;
-  clearTimeout(showResult.tm);
+  $('vT').textContent = found ? 'Video checked' : 'No swings found'; $('vP').textContent = summary;
+  $('verdict').className = 'verdict ' + (found && !topE ? 'ok' : 'bad'); $('verdict').hidden = false;
   setTimeout(() => say(summary), 1200);
   running = null;
 };
+
 // ---------- practice log (IndexedDB, stays on this device) ----------
 const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 let dbp = null;
 function db() {
   if (dbp) return dbp;
   dbp = new Promise((res, rej) => {
-    try {
-      const rq = indexedDB.open('swingcoach', 1);
-      rq.onupgradeneeded = () => { const st = rq.result.createObjectStore('swings', { keyPath: 'id', autoIncrement: true }); st.createIndex('day', 'day'); };
-      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
-    } catch (e) { rej(e); }
+    try { const rq = indexedDB.open('swingcoach', 1); rq.onupgradeneeded = () => { const st = rq.result.createObjectStore('swings', { keyPath: 'id', autoIncrement: true }); st.createIndex('day', 'day'); }; rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); } catch (e) { rej(e); }
   }).catch(() => null);
   return dbp;
 }
-async function tx(mode, fn) { const d = await db(); if (!d) return null; return new Promise(res => { const t = d.transaction('swings', mode); const st = t.objectStore('swings'); let out; Promise.resolve(fn(st, v => out = v)).then(() => {}); t.oncomplete = () => res(out); t.onerror = t.onabort = () => res(null); }); }
+async function tx(mode, fn) { const d = await db(); if (!d) return null; return new Promise(res => { let out; try { const t = d.transaction('swings', mode); fn(t.objectStore('swings'), v => out = v); t.oncomplete = () => res(out); t.onerror = t.onabort = () => res(null); } catch (e) { res(null); } }); }
 const toBlob = c => new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.72));
 async function logSwing(res) {
   const thumbs = await Promise.all(POS.map(p => toBlob($('n' + p).querySelector('canvas'))));
   const ts = Date.now();
   await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, thumbs }));
-  if (!logDay || logDay === dayKey(ts)) { logDay = dayKey(ts); }
-  refreshLog();
+  logDay = dayKey(ts);
+  if ($('v-review').classList.contains('on')) refreshLog();
 }
-async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { const v = c.value; out.push({ id: v.id, day: v.day, ok: !v.errs.length, errs: v.errs }); c.continue(); } else set(out); }; })) || []; }
+async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push({ day: c.value.day, ok: !c.value.errs.length }); c.continue(); } else set(out); }; })) || []; }
 async function dayRows(day) { return (await tx('readonly', (st, set) => { const rq = st.index('day').getAll(day); rq.onsuccess = () => set(rq.result); })) || []; }
 
-let logDay = dayKey(Date.now()), shown = 20, urls = [], days = [];
+let logDay = dayKey(Date.now()), shown = 20, urls = [], days = [], rowsCache = [];
 async function refreshLog() {
-  const meta = await allMeta();
-  const by = {}; meta.forEach(m => { (by[m.day] = by[m.day] || []).push(m); });
+  const meta = await allMeta(), by = {};
+  meta.forEach(m => (by[m.day] = by[m.day] || []).push(m));
   days = Object.keys(by).sort();
-  drawChart(by);
-  await renderDay();
+  drawChart(by); await renderDay();
 }
 function drawChart(by) {
   const s = $('chart'), W = s.clientWidth || 300, H = s.clientHeight || 150, pad = 22;
-  const list = []; const today = new Date(); today.setHours(12);
-  for (let i = 29; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const k = dayKey(d); const r = by[k] || []; list.push({ k, n: r.length, c: r.length ? r.filter(x => x.ok).length / r.length : null, d }); }
-  const max = Math.max(5, ...list.map(x => x.n)), bw = (W - 8) / list.length;
-  const y = v => H - pad - v * (H - pad - 8);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
-  svg += `<line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>`;
+  const list = [], today = new Date(); today.setHours(12);
+  for (let i = 29; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const k = dayKey(d), r = by[k] || []; list.push({ k, n: r.length, c: r.length ? r.filter(x => x.ok).length / r.length : null, d }); }
+  const max = Math.max(5, ...list.map(x => x.n)), bw = (W - 8) / list.length, y = v => H - pad - v * (H - pad - 8);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img"><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>`;
   list.forEach((x, i) => {
     const h = x.n / max * (H - pad - 8), sel = x.k === logDay;
     svg += `<rect class="bk" data-k="${x.k}" x="${4 + i * bw}" y="0" width="${bw}" height="${H}" fill="${sel ? 'rgba(70,227,255,.12)' : 'transparent'}"/>`;
@@ -676,38 +797,40 @@ function drawChart(by) {
   const pts = list.map((x, i) => x.c == null ? null : [4 + i * bw + bw / 2, y(x.c)]).filter(Boolean);
   if (pts.length > 1) svg += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--good)" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`;
   pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--good)" pointer-events="none"/>`);
-  svg += `<text x="${W - 2}" y="12" fill="var(--dim)" font-size="11" text-anchor="end" font-family="Chakra Petch">100% clean</text></svg>`;
-  s.innerHTML = svg;
+  s.innerHTML = svg + `<text x="${W - 2}" y="12" fill="var(--dim)" font-size="11" text-anchor="end" font-family="Chakra Petch">100% clean</text></svg>`;
   s.querySelectorAll('.bk').forEach(r => r.onclick = () => { logDay = r.dataset.k; shown = 20; refreshLog(); });
 }
-const nice = k => { const [Y, M, D] = k.split('-').map(Number); return new Date(Y, M - 1, D).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+const nice = k => { const [Y, M, D] = k.split('-').map(Number); return new Date(Y, M - 1, D).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }); };
 async function renderDay() {
   urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
   $('dPick').value = logDay;
   const rows = (await dayRows(logDay)).sort((a, b) => b.ts - a.ts), n = rows.length, clean = rows.filter(r => !r.errs.length).length;
+  rowsCache = rows;
   const tally = {}; rows.forEach(r => r.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  $('dSum').innerHTML = `<div><b>${n}</b><span>swings</span></div><div><b>${n ? Math.round(clean / n * 100) + '%' : '–'}</b><span>clean</span></div><div><b>${rows.filter(r => r.mode === 'half').length}</b><span>half swings</span></div><p>${nice(logDay)}${top ? ' · most common: ' + POS_SHORT[E.MSG[top[0]].pos] + ' ' + E.MSG[top[0]].title + ' (' + top[1] + ')' : ''}</p>`;
-  if (!n) { $('dList').innerHTML = `<p class="empty">No swings logged on this day.</p>`; $('dMore').hidden = true; $('dDel').hidden = true; return; }
+  $('dSum').innerHTML = `<b>${nice(logDay)}</b><br>` + (n ? `${n} swing${n > 1 ? 's' : ''} · ${Math.round(clean / n * 100)}% clean${top ? ' · most common: ' + POS_SHORT[E.MSG[top[0]].pos] + ' ' + E.MSG[top[0]].title : ''}` : 'No swings logged on this day.');
   $('dList').innerHTML = rows.slice(0, shown).map((r, i) => {
     const t = new Date(r.ts).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-    const bad = {}; r.errs.forEach(e => bad[E.MSG[e].pos] = 1);
-    const imgs = POS.map((p, j) => { const u = r.thumbs && r.thumbs[j] ? URL.createObjectURL(r.thumbs[j]) : ''; if (u) urls.push(u); return `<figure class="${bad[p] ? 'b' : ''}"><img src="${u}" alt="${POS_SHORT[p]}"><figcaption>${POS_SHORT[p]}</figcaption></figure>`; }).join('');
-    return `<div class="lsw ${r.errs.length ? 'bad' : ''}"><header><b>#${n - i} · ${t}</b><span>${r.mode === 'half' ? 'Half swing' : 'Full swing'}</span></header><div class="th">${imgs}</div><p class="${r.errs.length ? '' : 'g'}">${r.errs.length ? r.errs.map(e => POS_SHORT[E.MSG[e].pos] + ': ' + E.MSG[e].title).join(' · ') : 'Clean swing'}</p></div>`;
+    const u = r.thumbs && r.thumbs[2] ? URL.createObjectURL(r.thumbs[2]) : ''; if (u) urls.push(u);
+    return `<button class="lsw ${r.errs.length ? 'bad' : 'ok'}" data-i="${i}"><img src="${u}" alt=""><div><b>#${n - i} · ${t}${r.mode === 'half' ? ' · half' : ''}</b><span>${r.errs.length ? r.errs.map(e => POS_SHORT[E.MSG[e].pos] + ' ' + E.MSG[e].title).join(' · ') : 'Clean swing'}</span></div><i>›</i></button>`;
   }).join('');
-  $('dList').querySelectorAll('img').forEach(im => im.onclick = () => { const z = document.createElement('div'); z.className = 'zoom'; const i2 = document.createElement('img'); i2.src = im.src; z.appendChild(i2); z.onclick = () => z.remove(); document.body.appendChild(z); });
-  $('dMore').hidden = n <= shown; $('dDel').hidden = false;
+  $('dList').querySelectorAll('.lsw').forEach(b => b.onclick = () => {
+    const r = rowsCache[+b.dataset.i], imgs = (r.thumbs || []).map(t => { const u = t ? URL.createObjectURL(t) : ''; if (u) urls.push(u); return u; });
+    const when = new Date(r.ts).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    openViewer({ errs: r.errs, imgs, title: `Swing #${n - +b.dataset.i}`, when }, r.errs.length ? POS.indexOf(E.MSG[r.errs[0]].pos) : 0);
+  });
+  $('dMore').hidden = n <= shown; $('dDel').hidden = !n; $('dConfirm').hidden = true;
 }
 $('dPick').onchange = () => { if ($('dPick').value) { logDay = $('dPick').value; shown = 20; refreshLog(); } };
-$('dToday').onclick = () => { logDay = dayKey(Date.now()); shown = 20; refreshLog(); };
-$('dPrev').onclick = () => { const d = days.filter(k => k < logDay).pop(); if (d) { logDay = d; shown = 20; refreshLog(); } };
-$('dNext').onclick = () => { const d = days.find(k => k > logDay); if (d) { logDay = d; shown = 20; refreshLog(); } };
+$('dPrev').onclick = () => { const d = days.filter(k => k < logDay).pop(); if (d) { logDay = d; shown = 20; refreshLog(); } else toast('No earlier practice days'); };
+$('dNext').onclick = () => { const d = days.find(k => k > logDay); if (d) { logDay = d; shown = 20; refreshLog(); } else toast('No later practice days'); };
 $('dMore').onclick = () => { shown += 20; renderDay(); };
 $('dDel').onclick = () => { $('dConfirm').hidden = false; };
 $('dNo').onclick = () => { $('dConfirm').hidden = true; };
-$('dYes').onclick = async () => { $('dConfirm').hidden = true; const rows = await dayRows(logDay); await tx('readwrite', st => rows.forEach(r => st.delete(r.id))); refreshLog(); };
-new ResizeObserver(() => refreshLog()).observe($('chart'));
+$('dYes').onclick = async () => { const rows = await dayRows(logDay); await tx('readwrite', st => rows.forEach(r => st.delete(r.id))); refreshLog(); };
+new ResizeObserver(() => { if ($('v-review').classList.contains('on')) refreshLog(); }).observe($('chart'));
 
+if (inClaude) { $('camNote').innerHTML = camHelp(); $('camNote').hidden = false; }
 renderSession();
 }
 </script>
