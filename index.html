@@ -295,7 +295,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches || na
 let mode = 'full', strict = 1, voiceOn = true, facing = 'environment';
 let landmarker = null, landmarkerFull = null, running = null, stream = null;
 const engine = E.createEngine({ mode, strict });
-let ring = [], trail = [], last = null, session = [], replaying = false, tts = null;
+let ring = [], trail = [], last = null, session = [], replaying = false, tts = null, afterReplay = [];
 
 try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; } catch (e) {}
 const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing })); } catch (e) {} };
@@ -466,7 +466,7 @@ function drawFrame(canvas, item, f, base, parts, posLabel, W, H) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const m = fit(W, H, canvas.width, canvas.height), sc = canvas.width / 260;
-  if (item) ctx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s);
+  if (item) { try { ctx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (base && base.lm) drawPose(ctx, base.lm, W, H, m, { ghost: true, scale: sc });
   drawGuides(ctx, base, W, H, m, null, sc);
@@ -531,16 +531,17 @@ function showResult(ev, src, quiet) {
   });
   const ok = !res.errs.length, first = res.errs[0];
   $('vT').textContent = ok ? 'Clean swing' : `${POS_SHORT[E.MSG[first].pos]}: ${E.MSG[first].title}`;
-  $('vP').textContent = ok ? 'All four positions on track. Keep going.' : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more)` : '');
+  $('vP').textContent = (ok ? (res.sparse ? 'Top and finish on track.' : 'All four positions on track. Keep going.') : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more)` : '')) + (res.sparse ? ` Impact wasn’t checked: tracking only ran at ${res.fps} frames a second. Close other apps or let the phone cool down.` : '');
   $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad'); $('verdict').hidden = false; $('dots').hidden = false; $('quick').hidden = false;
   $('verdict').style.animation = 'none'; void $('verdict').offsetWidth; $('verdict').style.animation = '';
   const when = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
   $('lastWhen').textContent = when;
-  $('lastFaults').innerHTML = ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join('');
+  const sparseNote = res.sparse ? `<li class="good" style="border-color:var(--warn)"><b>P2A and P2B not checked</b><span>Tracking ran at ${res.fps} frames a second, too slow to catch impact.</span></li>` : '';
+  $('lastFaults').innerHTML = sparseNote + (ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
   if (!quiet) { beep(ok); setTimeout(() => say(E.speech(res)), 350); }
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
   renderSession();
-  if (last && last.keep) last.keep.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); });
+  if (last && last.keep) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
   last = { ev, W, H, keep, byPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
@@ -599,29 +600,33 @@ async function replay() {
   tab('practise');
   replaying = true; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
   const { ev, W, H, keep, byPos, idxOf } = last, frames = ev.frames;
-  const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
-  const d = sizeCanvas(ov), pts = [];
-  for (let i = 0; i < frames.length; i++) {
-    const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
-    const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
-    const item = keep.length ? nearest(keep, f.t) : null;
-    const m = fit(W, H, ov.width, ov.height);
-    octx.fillStyle = '#000'; octx.fillRect(0, 0, ov.width, ov.height);
-    if (item) octx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s);
-    drawGuides(octx, ev.base, W, H, m, null, d);
-    drawTrail(octx, pts, m, d);
-    drawPose(octx, f.lm, W, H, m, { parts, scale: d });
-    tag(octx, 12 * d, 110 * d, 'SLOW-MO', '#46e3ff', d);
-    if (p) {
-      const msg = byPos[p].length ? E.MSG[byPos[p][0]].title : 'Good';
-      tag(octx, 12 * d, ov.height * 0.6, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.4);
-      await new Promise(r => setTimeout(r, 1400));
-    } else await new Promise(r => setTimeout(r, 120));
+  try {
+    const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
+    const d = sizeCanvas(ov), pts = [];
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
+      const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
+      const item = keep.length ? nearest(keep, f.t) : null;
+      const m = fit(W, H, ov.width, ov.height);
+      octx.fillStyle = '#000'; octx.fillRect(0, 0, ov.width, ov.height);
+      if (item) { try { octx.drawImage(item.bmp, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
+      drawGuides(octx, ev.base, W, H, m, null, d);
+      drawTrail(octx, pts, m, d);
+      drawPose(octx, f.lm, W, H, m, { parts, scale: d });
+      tag(octx, 12 * d, 110 * d, 'SLOW-MO', '#46e3ff', d);
+      if (p) {
+        const msg = byPos[p].length ? E.MSG[byPos[p][0]].title : 'Good';
+        tag(octx, 12 * d, ov.height * 0.6, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.4);
+        await new Promise(r => setTimeout(r, 1400));
+      } else await new Promise(r => setTimeout(r, 120));
+    }
+    await new Promise(r => setTimeout(r, 600));
+  } finally {
+    octx.clearRect(0, 0, ov.width, ov.height);
+    replaying = false; $('bReplay').textContent = 'Slow-mo replay';
+    afterReplay.splice(0).forEach(fn => fn());
+    if (!running) $('start').hidden = false;
   }
-  await new Promise(r => setTimeout(r, 600));
-  octx.clearRect(0, 0, ov.width, ov.height);
-  replaying = false; $('bReplay').textContent = 'Slow-mo replay';
-  if (!running) $('start').hidden = false;
 }
 $('bReplay').onclick = replay; $('bReplay2').onclick = replay;
 
@@ -730,7 +735,7 @@ $('bVideo').onclick = () => { unlockVoice(); $('file').click(); };
 function diagnose(st, anySetup, anyStart) {
   if (!st.frames) return 'The video couldn’t be read. Try exporting it again or recording a new clip.';
   if (st.pose / st.frames < 0.3) return 'I couldn’t see your whole body for most of the clip. Film from about 3 m away with your head and feet in the picture, in good light.';
-  if (st.still > 5 && st.sideOn / st.still > 0.5) return 'This looks like it was filmed from the side. The checker needs the phone in front of you, facing you, like the setup picture.';
+  if (st.still > 5 && st.sideOn / st.still > 0.5 && st.faceOn < st.sideOn * 0.25) return 'This looks like it was filmed from the side. The checker needs the phone in front of you, facing you, like the setup picture.';
   if (!anySetup) return 'I never saw you set up. Start recording a second or two before you address the ball, and hold still at address before you swing.';
   if (anyStart) return 'I saw a backswing but not a full swing to the finish. Make sure the clip runs until you’ve finished your follow-through.';
   return 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.';

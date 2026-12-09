@@ -7,10 +7,12 @@
     if (!lm) return null;
     const p = i => ({ x: lm[i][0] * W, y: lm[i][1] * H, v: lm[i][2] == null ? 1 : lm[i][2] });
     const nose = p(I.nose), ls = p(I.ls), rs = p(I.rs), lh = p(I.lh), rh = p(I.rh);
-    const lw = p(I.lw), rw = p(I.rw), le = p(I.le), la = p(I.la);
+    const lw = p(I.lw), rw = p(I.rw), le = p(I.le), la = p(I.la), ra = p(I.ra);
     if (Math.min(ls.v, rs.v, lh.v, rh.v) < 0.3) return null;
     return {
       t, lm, nose, ls, le, lw, la: la.v > 0.4 ? la : null,
+      // the lower ankle is the planted foot (a heel lifts at the top and at the finish)
+      footY: la.v > 0.4 && ra.v > 0.4 ? Math.max(la.y, ra.y) : la.v > 0.4 ? la.y : null,
       sh: { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 },
       hip: { x: (lh.x + rh.x) / 2, y: (lh.y + rh.y) / 2 },
       hand: { x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 },
@@ -55,7 +57,7 @@
     // wobbly phone doesn't look like a moving head.
     const useAnk = !!base.la;
     const m = frames.map(f => {
-      const ox = useAnk && f.la ? f.la.x - base.la.x : 0, oy = useAnk && f.la ? f.la.y - base.la.y : 0;
+      const ox = useAnk && f.la ? f.la.x - base.la.x : 0, oy = base.footY != null && f.footY != null ? f.footY - base.footY : 0;
       return {
         f, t: f.t,
         a: (f.hand.x - ox - base.hand.x) * dir / S,
@@ -94,7 +96,7 @@
     if (T.noseDy > 0.22 * k) errs.push('headDrop');
     if (T.hipDx < -0.3 * k) errs.push('sway');
     if (mode === 'full' && T.h < 0.55 / k) errs.push('shortTop');
-    if (mode === 'half' && T.h > 1.05 * k) errs.push('halfLong');
+    if (mode === 'half' && T.h > 0.75 * k) errs.push('halfLong');
     if (mode === 'half' && T.h < -0.35 / k) errs.push('halfShort');
     // Position 2A
     const shift = A.hipDx - T.hipDx;
@@ -113,9 +115,13 @@
     else if (mode === 'full' && F.swR > 0.6 * k) errs.push('noTurn');
     if (mode === 'half' && F.a < 0.7 / k) errs.push('shortFin');
 
+    // Too few frames through the downswing means impact may have been missed: don't guess at 2A/2B.
+    const span = (m[m.length - 1].t - m[0].t) / ts, fps = span > 0 ? (m.length - 1) / span : 0;
+    const sparse = fps < 12 || imp - top < 4;
+    const kept = sparse ? errs.filter(id => MSG[id].pos !== '2a' && MSG[id].pos !== '2b') : errs;
     const r = n => Math.round(n * 100) / 100;
     return {
-      mode, errs,
+      mode, errs: kept, sparse, fps: Math.round(fps),
       idx: { top, p2a, imp, p3 },
       times: { '1': T.t, '2a': A.t, '2b': B.t, '3': F.t },
       metrics: { topHead: r(T.noseDx), topDrop: r(T.noseDy), topH: r(T.h), shift: r(shift), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a) }
@@ -127,7 +133,7 @@
     let mode = opt.mode || 'full', strict = opt.strict || 1;
     const ts = opt.timeScale || 1, minStill = opt.minStill || 0.35;
     let lastF = null;
-    const stats = { pose: 0, frames: 0, still: 0, address: 0, sideOn: 0, starts: 0, aborts: 0, swings: 0 };
+    const stats = { pose: 0, frames: 0, still: 0, faceOn: 0, address: 0, sideOn: 0, starts: 0, aborts: 0, swings: 0 };
     let state = 'search', win = [], base = null, buf = [], swingStart = 0, minA = 0, maxH = -9, tThrough = 0, stillSince = 0, cool = 0, lastSeen = 0, finH = -9;
 
     function setBase() {
@@ -139,6 +145,7 @@
         sh: { x: avg(f => f.sh.x), y: avg(f => f.sh.y) },
         hand: { x: avg(f => f.hand.x), y: avg(f => f.hand.y) },
         la: win.every(f => f.la) ? { x: avg(f => f.la.x), y: avg(f => f.la.y) } : null,
+        footY: win.every(f => f.footY != null) ? avg(f => f.footY) : null,
         lm: win[win.length - 1].lm
       };
     }
@@ -155,7 +162,7 @@
         const torso = Math.hypot(f.sh.x - f.hip.x, f.sh.y - f.hip.y) || 1;
         const pf = lastF; lastF = f;
         const calm = pf && Math.hypot(f.hand.x - pf.hand.x, f.hand.y - pf.hand.y) < 0.04 * torso;
-        if (calm && f.hand.y > f.sh.y + 0.5 * torso && Math.abs(f.hand.x - f.hip.x) < 0.35 * torso) { stats.still++; if (Math.abs(f.sw) / torso < 0.38) stats.sideOn++; }
+        if (calm && f.hand.y > f.sh.y + 0.5 * torso && Math.abs(f.hand.x - f.hip.x) < 0.35 * torso) { stats.still++; if (Math.abs(f.sw) / torso < 0.38) stats.sideOn++; else if (Math.abs(f.sw) / torso > 0.6) stats.faceOn++; }
       }
       if (!f) {
         if (state !== 'search' && t - lastSeen > 1.0 * ts) { state = 'search'; win = []; buf = []; return { type: 'lost' }; }
@@ -226,9 +233,10 @@
   }
 
   function speech(res) {
-    if (!res.errs.length) return 'Good swing.';
+    const tail = res.sparse ? ' The camera was too slow to check impact.' : '';
+    if (!res.errs.length) return (res.sparse ? 'Top and finish look good.' : 'Good swing.') + tail;
     const e = res.errs.slice(0, 2).map(id => SPOKEN[MSG[id].pos] + '. ' + MSG[id].title + '. ' + MSG[id].fix);
-    return e.join(' ');
+    return e.join(' ') + tail;
   }
 
   // Which body part to light up for each fault
