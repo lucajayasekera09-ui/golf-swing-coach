@@ -46,7 +46,7 @@ button:disabled{opacity:.45}
 <style>
 .stage{position:relative;background:#000;height:calc(100dvh - var(--tab) - env(safe-area-inset-bottom));min-height:480px;overflow:hidden}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.topbar{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;z-index:2}
+.topbar{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;z-index:4}
 .pill{background:rgba(4,14,9,.8);backdrop-filter:blur(6px);border:1px solid rgba(70,227,255,.3);color:#e9f5ee;border-radius:999px;padding:0 14px;min-height:40px;font:600 15px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .status{margin-right:auto;overflow:hidden}.status span:last-child{overflow:hidden;text-overflow:ellipsis}
 .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dim)}
@@ -55,7 +55,7 @@ button:disabled{opacity:.45}
 @keyframes pulse{50%{opacity:.35}}
 .round{width:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(4,14,9,.8);border-color:rgba(70,227,255,.3);display:flex;align-items:center;justify-content:center;flex:none;color:#e9f5ee}
 .round svg{width:22px;height:22px}
-.modebar{position:absolute;top:calc(60px + env(safe-area-inset-top));left:12px;display:flex;background:rgba(4,14,9,.8);border:1px solid rgba(70,227,255,.3);border-radius:999px;padding:3px;z-index:2}
+.modebar{position:absolute;top:calc(60px + env(safe-area-inset-top));left:12px;display:flex;background:rgba(4,14,9,.8);border:1px solid rgba(70,227,255,.3);border-radius:999px;padding:3px;z-index:4}
 .modebar button{border:0;background:none;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;color:#9fbfb0}
 .modebar button[aria-pressed=true]{background:#1d3a2c;color:#e9f5ee}
 .bottom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;z-index:2}
@@ -70,13 +70,14 @@ button:disabled{opacity:.45}
 .verdict small{display:block;margin-top:6px;font-size:13px;color:#8fb3a1}
 @keyframes rise{from{transform:translateY(12px);opacity:0}}
 .quick{display:flex;gap:8px}.quick button{flex:1;background:rgba(4,14,9,.85);border-color:rgba(70,227,255,.3);color:#e9f5ee;min-height:46px;font-size:15px}
-.start{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 18px 20px;background:radial-gradient(120% 70% at 50% 15%,#123526 0%,#06110c 70%);color:#e9f5ee;overflow:auto}
+.start{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:calc(108px + env(safe-area-inset-top)) 18px 20px;background:radial-gradient(120% 70% at 50% 15%,#123526 0%,#06110c 70%);color:#e9f5ee;overflow:auto}
 .start .hero{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:160px}
 .start .hero svg{width:100%;max-width:420px;max-height:100%}
 .start h1{margin:0;font:700 30px/1.05 "Chakra Petch",sans-serif}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
 .steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:#cfe3d8}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#1d3a2c;color:var(--good);font:700 13px/24px "Chakra Petch";text-align:center}
+.golink{display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:14px;background:var(--good);color:#04140b;font:600 18px Inter,sans-serif;min-height:56px}
 .start .alt{background:none;border:1px solid #2a4a3a;font-size:16px}
 .note{font-size:14px;line-height:1.45;color:#cfe3d8;background:rgba(255,197,61,.1);border:1px solid rgba(255,197,61,.45);border-radius:12px;padding:10px 12px}
 .note a{color:var(--warn)}
@@ -115,6 +116,7 @@ button:disabled{opacity:.45}
       <ol class="steps"><li>Stand your phone upright on the ground about 3 m away, facing you.</li><li>Get your whole body and both feet in the picture.</li><li>Hold your address until it beeps, then swing. It talks you through every swing.</li></ol>
       <div class="note" id="camNote" hidden></div>
       <div class="load" id="load" hidden><i id="loadI"></i></div>
+      <a class="go golink" id="goLive" href="https://lucajayasekera09-ui.github.io/golf-swing-coach/" target="_blank" rel="noopener" hidden>Open the live app in Safari</a>
       <button class="go" id="bLive">Start camera</button>
       <button class="alt" id="bVideo">Check a recorded video instead</button>
       <input type="file" id="file" accept="video/*" hidden>
@@ -166,7 +168,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 </style>
 <section class="view" id="v-review" aria-label="Review">
   <div class="page">
-    <h1>Review</h1>
+    <h1 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">Review <button id="bSyncTop" class="syncpill" style="min-height:40px;padding:0 12px" hidden>Sync</button></h1>
     <div class="card" id="lastCard">
       <h2>Last swing <small id="lastWhen"></small></h2>
       <div class="rail" id="rail"></div>
@@ -235,6 +237,8 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .seg button{flex:1;border:0;background:none;min-height:42px;border-radius:11px;font-size:15px;color:var(--dim)}
 .seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
 .sheet .hint{font-size:13px;color:var(--dim);margin:6px 0 0}
+.sheet input{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;padding:0 12px}
+.syncpill{font:500 13px Inter;color:var(--dim)}
 .viewer{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column}
 .viewer header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#e9f5ee}
 .viewer header b{flex:1;font:700 18px "Chakra Petch"}
@@ -263,6 +267,11 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
   <div><label>How strict</label><div class="seg" id="segK"><button data-k="1.3">Easy</button><button data-k="1">Normal</button><button data-k="0.8">Strict</button></div><p class="hint">Easy only calls clear faults. Strict calls small ones too.</p></div>
   <div><label>Spoken feedback</label><div class="seg" id="segV"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div><label>Camera</label><div class="seg" id="segC"><button data-c="environment">Back</button><button data-c="user">Front (selfie)</button></div><p class="hint">The front camera lets you watch the screen while you swing.</p></div>
+  <div id="syncBox"><label>Sync your log to your laptop</label>
+    <p class="hint" style="margin:0 0 8px">Paste the GitHub access token for your private <b>golf-swing-log</b> repo. Do this once on your phone and once on your laptop, and both show every swing.</p>
+    <input type="password" id="tok" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub access token">
+    <div class="row" style="margin-top:8px"><button id="bTok">Save and sync</button><button id="bSyncNow">Sync now</button></div>
+    <p class="hint" id="syncState">Not set up.</p></div>
   <button id="bClear">Start a new session</button>
 </div></div>
 </div>
@@ -278,7 +287,8 @@ const POS_SHORT = { '1': 'P1', '2a': 'P2A', '2b': 'P2B', '3': 'P3' };
 const POS_SUB = { '1': 'Top', '2a': 'Shift', '2b': 'Impact', '3': 'Finish' };
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[27,29],[28,30]];
 const PARTS = { head: [], hips: [[23,24],[11,23],[12,24]], hands: [[13,15],[14,16]], leadArm: [[11,13],[13,15]], arms: [[11,13],[13,15],[12,14],[14,16]], shoulders: [[11,12]] };
-const inClaude = location.hostname !== 'lucajayasekera09-ui.github.io' && location.hostname !== 'localhost';
+let framed = true; try { framed = window.self !== window.top; } catch (e) {}
+const inClaude = framed && location.hostname !== 'lucajayasekera09-ui.github.io';
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 let mode = 'full', strict = 1, voiceOn = true, facing = 'environment';
@@ -294,7 +304,7 @@ function toast(t) { const el = document.createElement('div'); el.className = 'to
 function tab(name) {
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
-  if (name === 'review') { $('badge').hidden = true; refreshLog(); }
+  if (name === 'review') { $('badge').hidden = true; refreshLog(); sync(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
@@ -768,8 +778,9 @@ const toBlob = c => new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.72));
 async function logSwing(res) {
   const thumbs = await Promise.all(POS.map(p => toBlob($('n' + p).querySelector('canvas'))));
   const ts = Date.now();
-  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, thumbs }));
+  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, thumbs, synced: false }));
   logDay = dayKey(ts);
+  sync();
   if ($('v-review').classList.contains('on')) refreshLog();
 }
 async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push({ day: c.value.day, ok: !c.value.errs.length }); c.continue(); } else set(out); }; })) || []; }
@@ -827,10 +838,79 @@ $('dNext').onclick = () => { const d = days.find(k => k > logDay); if (d) { logD
 $('dMore').onclick = () => { shown += 20; renderDay(); };
 $('dDel').onclick = () => { $('dConfirm').hidden = false; };
 $('dNo').onclick = () => { $('dConfirm').hidden = true; };
-$('dYes').onclick = async () => { const rows = await dayRows(logDay); await tx('readwrite', st => rows.forEach(r => st.delete(r.id))); refreshLog(); };
+$('dYes').onclick = async () => { const rows = await dayRows(logDay); await tx('readwrite', st => rows.forEach(r => st.delete(r.id))); refreshLog(); remoteDeleteDay(logDay, rows.map(r => r.ts)); };
 new ResizeObserver(() => { if ($('v-review').classList.contains('on')) refreshLog(); }).observe($('chart'));
 
-if (inClaude) { $('camNote').innerHTML = camHelp(); $('camNote').hidden = false; }
+// ---------- sync through a private GitHub repo (phone and laptop see the same log) ----------
+const REPO = 'lucajayasekera09-ui/golf-swing-log', API = 'https://api.github.com/repos/' + REPO;
+let token = ''; try { token = localStorage.getItem('swingcoach.token') || ''; } catch (e) {}
+let syncing = false, syncAgain = false;
+function syncState(t) { $('syncState').textContent = t; $('bSyncTop').textContent = t.length > 28 ? 'Sync' : t; }
+const gh = (path, opt) => fetch(API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, (opt && opt.headers) || {}) }));
+const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
+const unb64 = (s, type) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
+const utf8b64 = str => btoa(unescape(encodeURIComponent(str)));
+const remotePath = r => `swings/${r.day}/${r.ts}.json`;
+async function allRows() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push(c.value); c.continue(); } else set(out); }; })) || []; }
+async function remoteTree() {
+  const r = await gh('/git/trees/HEAD?recursive=1');
+  if (r.status === 409 || r.status === 404) { const repo = await gh(''); if (!repo.ok) throw new Error(repo.status === 404 ? 'repo' : 'auth ' + repo.status); return []; }
+  if (r.status === 401 || r.status === 403) throw new Error('auth ' + r.status);
+  if (!r.ok) throw new Error('net ' + r.status);
+  return ((await r.json()).tree || []).filter(x => x.type === 'blob' && /^swings\/.+\.json$/.test(x.path));
+}
+async function sync() {
+  if (!token || inClaude) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; syncState('Syncing…');
+  try {
+    const tree = await remoteTree(), remote = new Map(tree.map(x => [x.path, x.sha]));
+    const local = await allRows(), have = new Set(local.map(r => r.ts));
+    let up = 0, down = 0;
+    for (const r of local) {
+      if (r.synced && remote.has(remotePath(r))) continue;
+      if (!remote.has(remotePath(r))) {
+        const body = { ts: r.ts, day: r.day, mode: r.mode, errs: r.errs, metrics: r.metrics, thumbs: await Promise.all((r.thumbs || []).map(t => t ? b64(t) : '')) };
+        const res = await gh('/contents/' + remotePath(r), { method: 'PUT', body: JSON.stringify({ message: `Swing ${new Date(r.ts).toLocaleString('en-AU')}`, content: utf8b64(JSON.stringify(body)) }) });
+        if (!res.ok && res.status !== 422) throw new Error(res.status === 401 || res.status === 403 ? 'auth ' + res.status : 'net ' + res.status);
+        up++;
+      }
+      r.synced = true; await tx('readwrite', st => st.put(r));
+    }
+    for (const x of tree) {
+      const ts = +x.path.split('/').pop().replace('.json', '');
+      if (have.has(ts)) continue;
+      const res = await gh('/git/blobs/' + x.sha); if (!res.ok) continue;
+      const d = JSON.parse(decodeURIComponent(escape(atob((await res.json()).content.replace(/\n/g, '')))));
+      await tx('readwrite', st => st.add({ day: d.day, ts: d.ts, mode: d.mode, errs: d.errs || [], metrics: d.metrics, thumbs: (d.thumbs || []).map(t => t ? unb64(t, 'image/jpeg') : null), synced: true }));
+      down++;
+    }
+    syncState(`Synced ${new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` + (up || down ? ` · ${up} up, ${down} down` : ''));
+    if (down && $('v-review').classList.contains('on')) refreshLog();
+  } catch (e) {
+    const m = String(e && e.message || e);
+    syncState(m.startsWith('auth') ? 'Token not accepted. Check it has Contents read and write on golf-swing-log.' : m === 'repo' ? 'Can’t find the private golf-swing-log repo for this token.' : 'Offline. Will sync next time.');
+  }
+  syncing = false;
+  if (syncAgain) { syncAgain = false; sync(); }
+}
+async function remoteDeleteDay(day, tss) {
+  if (!token || inClaude) return;
+  try {
+    const tree = await remoteTree();
+    for (const x of tree.filter(x => x.path.startsWith(`swings/${day}/`))) {
+      await gh('/contents/' + x.path, { method: 'DELETE', body: JSON.stringify({ message: `Delete swings from ${day}`, sha: x.sha }) });
+    }
+  } catch (e) {}
+}
+$('bTok').onclick = () => { token = $('tok').value.trim(); try { localStorage.setItem('swingcoach.token', token); } catch (e) {} $('tok').value = ''; $('tok').placeholder = token ? 'Saved. Paste a new one to replace it' : 'github_pat_…'; $('bSyncTop').hidden = !token; token ? sync() : syncState('Not set up.'); };
+$('bSyncNow').onclick = () => sync();
+$('bSyncTop').onclick = () => sync();
+if (inClaude) $('syncBox').hidden = true;
+else if (token) { $('tok').placeholder = 'Saved. Paste a new one to replace it'; $('bSyncTop').hidden = false; syncState('Sync ready'); sync(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+if (inClaude) { $('camNote').textContent = 'You’re in the copy inside Claude, which isn’t allowed to use the camera. Open the live app in Safari to practise, or check a recorded video here.'; $('camNote').hidden = false; $('goLive').hidden = false; $('bLive').hidden = true; }
 renderSession();
 }
 </script>
