@@ -16,7 +16,7 @@
    LAYOUT: stage first and largest; position rail under it; session data beside it on wide screens. */
 :root{color-scheme:dark;--bg:#06110c;--panel:#0d1d16;--line:#1d3a2c;--ink:#e9f5ee;--dim:#8fb3a1;--good:#3ee07f;--bad:#ff4766;--warn:#ffc53d;--track:#46e3ff}
 :root[data-theme=light]{color-scheme:light;--bg:#eef5f0;--panel:#ffffff;--line:#cfe0d6;--ink:#0b1c14;--dim:#4d6b5c;--good:#109a4c;--bad:#d81f42;--warn:#a86d00;--track:#0089a8}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .d{font-family:"Chakra Petch",Inter,sans-serif;letter-spacing:.01em}
 button{font:600 16px/1 Inter,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line)}
@@ -31,6 +31,7 @@ button.go{background:var(--good);color:#04140b;border-color:transparent}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand h1{font-size:22px;margin:0;font-weight:700}
+.loglink{order:3;color:var(--ink);text-decoration:none;font:600 14px Inter;border:1px solid var(--line);border-radius:12px;min-height:44px;display:flex;align-items:center;padding:0 14px;background:var(--panel)}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
 .seg button{border:0;background:none;min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;color:var(--dim)}
 @media(max-width:600px){.brand{width:100%}.seg button{padding:0 9px;font-size:13px}.top{gap:8px}}
@@ -42,6 +43,7 @@ button.go{background:var(--good);color:#04140b;border-color:transparent}
     <h1 class="d">Swing Coach</h1>
   </div>
   <div class="seg" role="group" aria-label="Mode"><button id="mFull" aria-pressed="true">Full swing</button><button id="mHalf" aria-pressed="false">Half swings</button></div>
+  <a class="loglink" href="#logCard">Log</a>
   <div class="seg" role="group" aria-label="Strictness"><button data-k="1.3" aria-pressed="false">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.8" aria-pressed="false">Strict</button></div>
 </header>
 
@@ -155,6 +157,30 @@ button.go{background:var(--good);color:#04140b;border-color:transparent}
 .guide .no{color:var(--bad)}
 .tiny{font-size:13px;color:var(--dim)}
 </style>
+<style>
+.chart{position:relative;height:150px;margin-bottom:6px}.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart rect.bk{cursor:pointer}
+.daynav{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.daynav input{flex:1 1 150px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;padding:0 10px}
+.daynav button{min-width:44px}
+.dsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.dsum b{display:block;font:700 26px/1 "Chakra Petch",sans-serif}.dsum span{font-size:13px;color:var(--dim)}
+.dsum p{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}
+.dlist{display:flex;flex-direction:column;gap:10px}
+.lsw{border:1px solid var(--line);border-radius:14px;padding:10px}
+.lsw.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.lsw header{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:8px}
+.lsw header b{font-family:"Chakra Petch"}.lsw header span{color:var(--dim)}
+.th{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.th figure{margin:0}.th img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:2px solid var(--good);display:block;background:#000;cursor:zoom-in}
+.th figure.b img{border-color:var(--bad)}
+.th figcaption{font:600 12px "Chakra Petch";color:var(--dim);margin-top:2px}
+.lsw p{margin:8px 0 0;font-size:14px;color:var(--bad)}.lsw p.g{color:var(--good)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}
+button.danger{background:var(--bad);color:#fff;border-color:transparent}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.zoom img{max-width:100%;max-height:100%;border-radius:12px}
+</style>
 <aside class="side">
   <div class="card">
     <h2>This session</h2>
@@ -162,6 +188,16 @@ button.go{background:var(--good);color:#04140b;border-color:transparent}
     <div class="faults" id="faults"><p class="empty">Your most common faults will show here.</p></div>
     <div class="hist" id="hist" aria-label="Swing history, green clean, red fault"></div>
     <div class="swl" id="swl"></div>
+  </div>
+  <div class="card" id="logCard">
+    <h2>Practice log</h2>
+    <div class="fig chart" id="chart" aria-label="Swings per day for the last 30 days, with the clean percentage as a line"></div>
+    <p class="tiny" id="chartNote">Bars: swings per day. Line: % clean. Tap a day to open it.</p>
+    <div class="daynav"><button id="dPrev" aria-label="Previous practice day">‹</button><input type="date" id="dPick" aria-label="Jump to date"><button id="dNext" aria-label="Next practice day">›</button><button id="dToday">Today</button></div>
+    <div class="dsum" id="dSum"></div>
+    <div class="dlist" id="dList"></div>
+    <div class="bar"><button id="dMore" hidden>Show more</button><button id="dDel" hidden>Delete this day</button></div>
+    <div class="confirm" id="dConfirm" hidden><span>Delete every swing on this day? This can't be undone.</span><button id="dYes" class="danger">Delete</button><button id="dNo">Keep</button></div>
   </div>
   <div class="card guide">
     <h2>The four positions</h2>
@@ -407,6 +443,7 @@ function showResult(ev, src) {
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
   last = { ev, W, H, keep, byPos, idxOf };
+  logSwing(res);
   $('bReplay').disabled = false;
 }
 
@@ -497,7 +534,7 @@ async function startLive() {
   }
   const v = $('vid'); v.srcObject = stream; v.muted = true; await v.play();
   if (!landmarker) { status('Loading tracker…'); landmarker = await loadModel('lite'); }
-  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bLive').disabled = false;
+  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bFlip').style.display = ''; $('bLive').disabled = false;
   engine.reset(); clearRing(); status('Take your address', '');
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
   let lastT = -1;
@@ -523,7 +560,29 @@ function stop() {
 }
 $('bLive').onclick = startLive;
 $('bStop').onclick = stop;
-$('bFlip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; if (running === 'live') { stop(); startLive(); } };
+// Swap cameras without stopping the tracker: try the other facing mode, then fall back to the next camera in the list.
+$('bFlip').onclick = async () => {
+  if (running !== 'live') return;
+  const v = $('vid'), want = facing === 'environment' ? 'user' : 'environment';
+  status('Switching camera…');
+  const cur = stream && stream.getVideoTracks()[0], curId = cur && cur.getSettings().deviceId;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  let next = null;
+  try { next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: want }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); } catch (e) {}
+  if (!next) {
+    try {
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      const other = cams.find(c => c.deviceId && c.deviceId !== curId);
+      if (other) next = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: other.deviceId } }, audio: false });
+    } catch (e) {}
+  }
+  if (!next) {
+    next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }).catch(() => null);
+    status(next ? 'Only one camera available' : 'Camera blocked'); if (!next) return;
+  } else facing = want;
+  stream = next; v.srcObject = stream; await v.play().catch(() => {});
+  engine.reset(); clearRing(); status('Take your address', '');
+};
 
 // ---------- recorded video ----------
 $('bVideo').onclick = () => { unlockVoice(); $('file').click(); };
@@ -533,7 +592,7 @@ $('file').onchange = async () => {
   if (!landmarkerFull) { status('Loading tracker…'); landmarkerFull = await loadModel('full'); }
   const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.muted = true;
   await new Promise(r => v.onloadedmetadata = r);
-  $('start').style.display = 'none'; $('ctl').style.display = 'flex';
+  $('start').style.display = 'none'; $('ctl').style.display = 'flex'; $('bFlip').style.display = 'none';
   engine.reset(); clearRing();
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
   running = 'video'; let found = 0, tsBase = performance.now(), okFrames = 0, badFrames = 0;
@@ -566,6 +625,89 @@ $('file').onchange = async () => {
   setTimeout(() => say(summary), 1200);
   running = null;
 };
+// ---------- practice log (IndexedDB, stays on this device) ----------
+const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+let dbp = null;
+function db() {
+  if (dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    try {
+      const rq = indexedDB.open('swingcoach', 1);
+      rq.onupgradeneeded = () => { const st = rq.result.createObjectStore('swings', { keyPath: 'id', autoIncrement: true }); st.createIndex('day', 'day'); };
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    } catch (e) { rej(e); }
+  }).catch(() => null);
+  return dbp;
+}
+async function tx(mode, fn) { const d = await db(); if (!d) return null; return new Promise(res => { const t = d.transaction('swings', mode); const st = t.objectStore('swings'); let out; Promise.resolve(fn(st, v => out = v)).then(() => {}); t.oncomplete = () => res(out); t.onerror = t.onabort = () => res(null); }); }
+const toBlob = c => new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.72));
+async function logSwing(res) {
+  const thumbs = await Promise.all(POS.map(p => toBlob($('n' + p).querySelector('canvas'))));
+  const ts = Date.now();
+  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, thumbs }));
+  if (!logDay || logDay === dayKey(ts)) { logDay = dayKey(ts); }
+  refreshLog();
+}
+async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { const v = c.value; out.push({ id: v.id, day: v.day, ok: !v.errs.length, errs: v.errs }); c.continue(); } else set(out); }; })) || []; }
+async function dayRows(day) { return (await tx('readonly', (st, set) => { const rq = st.index('day').getAll(day); rq.onsuccess = () => set(rq.result); })) || []; }
+
+let logDay = dayKey(Date.now()), shown = 20, urls = [], days = [];
+async function refreshLog() {
+  const meta = await allMeta();
+  const by = {}; meta.forEach(m => { (by[m.day] = by[m.day] || []).push(m); });
+  days = Object.keys(by).sort();
+  drawChart(by);
+  await renderDay();
+}
+function drawChart(by) {
+  const s = $('chart'), W = s.clientWidth || 300, H = s.clientHeight || 150, pad = 22;
+  const list = []; const today = new Date(); today.setHours(12);
+  for (let i = 29; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const k = dayKey(d); const r = by[k] || []; list.push({ k, n: r.length, c: r.length ? r.filter(x => x.ok).length / r.length : null, d }); }
+  const max = Math.max(5, ...list.map(x => x.n)), bw = (W - 8) / list.length;
+  const y = v => H - pad - v * (H - pad - 8);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  svg += `<line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>`;
+  list.forEach((x, i) => {
+    const h = x.n / max * (H - pad - 8), sel = x.k === logDay;
+    svg += `<rect class="bk" data-k="${x.k}" x="${4 + i * bw}" y="0" width="${bw}" height="${H}" fill="${sel ? 'rgba(70,227,255,.12)' : 'transparent'}"/>`;
+    if (x.n) svg += `<rect x="${4 + i * bw + bw * 0.18}" y="${H - pad - h}" width="${bw * 0.64}" height="${h}" rx="2" fill="${sel ? 'var(--track)' : 'color-mix(in srgb,var(--good) 45%,transparent)'}" pointer-events="none"/>`;
+    if (i % (W < 420 ? 10 : 5) === 0 || i === 29) svg += `<text x="${i === 0 ? 4 : i === 29 ? W - 2 : 4 + i * bw + bw / 2}" y="${H - 6}" fill="var(--dim)" font-size="11" text-anchor="${i === 0 ? 'start' : i === 29 ? 'end' : 'middle'}" font-family="Chakra Petch">${i === 29 ? 'Today' : x.d.getDate() + '/' + (x.d.getMonth() + 1)}</text>`;
+  });
+  const pts = list.map((x, i) => x.c == null ? null : [4 + i * bw + bw / 2, y(x.c)]).filter(Boolean);
+  if (pts.length > 1) svg += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--good)" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`;
+  pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--good)" pointer-events="none"/>`);
+  svg += `<text x="${W - 2}" y="12" fill="var(--dim)" font-size="11" text-anchor="end" font-family="Chakra Petch">100% clean</text></svg>`;
+  s.innerHTML = svg;
+  s.querySelectorAll('.bk').forEach(r => r.onclick = () => { logDay = r.dataset.k; shown = 20; refreshLog(); });
+}
+const nice = k => { const [Y, M, D] = k.split('-').map(Number); return new Date(Y, M - 1, D).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+async function renderDay() {
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  $('dPick').value = logDay;
+  const rows = (await dayRows(logDay)).sort((a, b) => b.ts - a.ts), n = rows.length, clean = rows.filter(r => !r.errs.length).length;
+  const tally = {}; rows.forEach(r => r.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
+  $('dSum').innerHTML = `<div><b>${n}</b><span>swings</span></div><div><b>${n ? Math.round(clean / n * 100) + '%' : '–'}</b><span>clean</span></div><div><b>${rows.filter(r => r.mode === 'half').length}</b><span>half swings</span></div><p>${nice(logDay)}${top ? ' · most common: ' + POS_SHORT[E.MSG[top[0]].pos] + ' ' + E.MSG[top[0]].title + ' (' + top[1] + ')' : ''}</p>`;
+  if (!n) { $('dList').innerHTML = `<p class="empty">No swings logged on this day.</p>`; $('dMore').hidden = true; $('dDel').hidden = true; return; }
+  $('dList').innerHTML = rows.slice(0, shown).map((r, i) => {
+    const t = new Date(r.ts).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+    const bad = {}; r.errs.forEach(e => bad[E.MSG[e].pos] = 1);
+    const imgs = POS.map((p, j) => { const u = r.thumbs && r.thumbs[j] ? URL.createObjectURL(r.thumbs[j]) : ''; if (u) urls.push(u); return `<figure class="${bad[p] ? 'b' : ''}"><img src="${u}" alt="${POS_SHORT[p]}"><figcaption>${POS_SHORT[p]}</figcaption></figure>`; }).join('');
+    return `<div class="lsw ${r.errs.length ? 'bad' : ''}"><header><b>#${n - i} · ${t}</b><span>${r.mode === 'half' ? 'Half swing' : 'Full swing'}</span></header><div class="th">${imgs}</div><p class="${r.errs.length ? '' : 'g'}">${r.errs.length ? r.errs.map(e => POS_SHORT[E.MSG[e].pos] + ': ' + E.MSG[e].title).join(' · ') : 'Clean swing'}</p></div>`;
+  }).join('');
+  $('dList').querySelectorAll('img').forEach(im => im.onclick = () => { const z = document.createElement('div'); z.className = 'zoom'; const i2 = document.createElement('img'); i2.src = im.src; z.appendChild(i2); z.onclick = () => z.remove(); document.body.appendChild(z); });
+  $('dMore').hidden = n <= shown; $('dDel').hidden = false;
+}
+$('dPick').onchange = () => { if ($('dPick').value) { logDay = $('dPick').value; shown = 20; refreshLog(); } };
+$('dToday').onclick = () => { logDay = dayKey(Date.now()); shown = 20; refreshLog(); };
+$('dPrev').onclick = () => { const d = days.filter(k => k < logDay).pop(); if (d) { logDay = d; shown = 20; refreshLog(); } };
+$('dNext').onclick = () => { const d = days.find(k => k > logDay); if (d) { logDay = d; shown = 20; refreshLog(); } };
+$('dMore').onclick = () => { shown += 20; renderDay(); };
+$('dDel').onclick = () => { $('dConfirm').hidden = false; };
+$('dNo').onclick = () => { $('dConfirm').hidden = true; };
+$('dYes').onclick = async () => { $('dConfirm').hidden = true; const rows = await dayRows(logDay); await tx('readwrite', st => rows.forEach(r => st.delete(r.id))); refreshLog(); };
+new ResizeObserver(() => refreshLog()).observe($('chart'));
+
 renderSession();
 }
 </script>
