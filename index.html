@@ -246,11 +246,20 @@ $('bVoice').textContent = voiceOn ? 'Voice on' : 'Voice off';
 async function loadModel(which) {
   const { FilesetResolver, PoseLandmarker } = await import('./vision_bundle.mjs');
   $('load').style.display = 'block';
-  const res = await fetch(`models/pose_landmarker_${which}.task`);
-  const total = +res.headers.get('content-length') || (which === 'full' ? 9398198 : 5777746);
-  const reader = res.body.getReader(); const chunks = []; let got = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadI').style.width = Math.min(100, got / total * 100) + '%'; }
-  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  let buf;
+  const res = await fetch(`models/pose_landmarker_${which}.task`).catch(() => null);
+  if (res && res.ok) {
+    const total = +res.headers.get('content-length') || (which === 'full' ? 9398198 : 5777746);
+    const reader = res.body.getReader(); const chunks = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadI').style.width = Math.min(100, got / total * 100) + '%'; }
+    buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  } else {
+    // Inside Claude the model ships as a script
+    $('loadI').style.width = '40%';
+    const b64 = (await import(`./models/pose_landmarker_${which}.js`)).default;
+    const bin = atob(b64); buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    $('loadI').style.width = '100%';
+  }
   status('Starting tracker…');
   const fs = await FilesetResolver.forVisionTasks(new URL('wasm', location.href).href.replace(/\/$/, ''));
   const make = d => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
@@ -497,7 +506,7 @@ async function startLive() {
     if (v.currentTime !== lastT && v.readyState >= 2) {
       lastT = v.currentTime; src.W = v.videoWidth; src.H = v.videoHeight;
       const now = performance.now();
-      const r = landmarker.detectForVideo(v, now);
+      let r = null; try { r = landmarker.detectForVideo(v, now); } catch (e) { status('Tracker error on this browser', ''); }
       snap(v, now / 1000);
       process(now / 1000, r, src);
     }
@@ -527,7 +536,7 @@ $('file').onchange = async () => {
   $('start').style.display = 'none'; $('ctl').style.display = 'flex';
   engine.reset(); clearRing();
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
-  running = 'video'; let found = 0, tsBase = performance.now();
+  running = 'video'; let found = 0, tsBase = performance.now(), okFrames = 0, badFrames = 0;
   status('Analysing… 0%', 'swing');
   const before = session.length;
   v.playbackRate = 0.5;
@@ -536,7 +545,7 @@ $('file').onchange = async () => {
     const step = (now, meta) => {
       if (running !== 'video') return done();
       const t = meta.mediaTime;
-      const r = landmarkerFull.detectForVideo(v, tsBase + t * 1000);
+      let r = null; try { r = landmarkerFull.detectForVideo(v, tsBase + t * 1000); okFrames++; } catch (e) { badFrames++; }
       snap(v, t); process(t, r, src);
       status(`Analysing… ${Math.round(t / v.duration * 100)}%`, 'swing');
       if (v.ended || t >= v.duration - 0.05) return done();
@@ -550,7 +559,7 @@ $('file').onchange = async () => {
   const sw = session.slice(before), tally = {};
   sw.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const topE = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  const summary = !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
+  const summary = !okFrames && badFrames ? 'The body tracker could not run on this device or browser. Try the live version in Safari or Chrome.' : !found ? 'No swings found. Make sure your whole body and feet are in the shot, and pause at address before each swing.' : `${found} swing${found > 1 ? 's' : ''} checked, ${sw.filter(s => s.ok).length} clean.` + (topE ? ` Most common: ${E.MSG[topE[0]].title}, ${topE[1]} of ${found}. ${E.MSG[topE[0]].fix}` : '');
   status(found ? `Done · ${found} swing${found > 1 ? 's' : ''}` : 'No swings found', 'live');
   $('verdict').className = 'verdict show ' + (found && !topE ? 'ok' : 'bad'); $('vT').textContent = found ? 'Video summary' : 'No swings found'; $('vP').textContent = summary;
   clearTimeout(showResult.tm);
