@@ -61,7 +61,7 @@ button:disabled{opacity:.45}
 .modebar button[aria-pressed=true]{background:#1d3a2c;color:#e9f5ee}
 .bottom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;z-index:2}
 .dots{display:flex;gap:6px;justify-content:center}
-.dots span{flex:1;max-width:90px;text-align:center;font:700 13px/30px "Chakra Petch";border-radius:999px;background:rgba(4,14,9,.8);border:1px solid #2a4a3a;color:#9fbfb0}
+.dots span{flex:1;max-width:90px;text-align:center;font:700 13px/30px "Chakra Petch",sans-serif;border-radius:999px;background:rgba(4,14,9,.8);border:1px solid #2a4a3a;color:#9fbfb0}
 .dots span.ok{border-color:var(--good);color:var(--good)}.dots span.bad{border-color:var(--bad);color:#fff;background:rgba(255,71,102,.35)}
 .verdict{border-radius:16px;padding:14px 16px;background:rgba(4,14,9,.88);backdrop-filter:blur(8px);border:1px solid var(--line);color:#e9f5ee;cursor:pointer;animation:rise .25s ease-out;text-align:left;display:block;width:100%;font-weight:400;min-height:0}
 .verdict.ok{border-color:var(--good)}.verdict.bad{border-color:var(--bad)}
@@ -69,6 +69,7 @@ button:disabled{opacity:.45}
 .verdict.ok b{color:var(--good)}.verdict.bad b{color:var(--bad)}
 .verdict span{display:block;margin-top:4px;font-size:16px;line-height:1.4;color:#cfe3d8}
 .verdict small{display:block;margin-top:6px;font-size:13px;color:#8fb3a1}
+.verdict.mini{padding:10px 14px}.verdict.mini span,.verdict.mini small{display:none}.verdict.mini b{font-size:18px}
 @keyframes rise{from{transform:translateY(12px);opacity:0}}
 .quick{display:flex;gap:8px}.quick button{flex:1;background:rgba(4,14,9,.85);border-color:rgba(70,227,255,.3);color:#e9f5ee;min-height:46px;font-size:15px}
 .start{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:calc(108px + env(safe-area-inset-top)) 18px 20px;background:radial-gradient(120% 70% at 50% 15%,#123526 0%,#06110c 70%);color:#e9f5ee;overflow:auto}
@@ -77,7 +78,7 @@ button:disabled{opacity:.45}
 .start h1{margin:0;font:700 30px/1.05 "Chakra Petch",sans-serif}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
 .steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:#cfe3d8}
-.steps li::before{counter-increment:s;content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#1d3a2c;color:var(--good);font:700 13px/24px "Chakra Petch";text-align:center}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#1d3a2c;color:var(--good);font:700 13px/24px "Chakra Petch",sans-serif;text-align:center}
 .golink{display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:14px;background:var(--good);color:#04140b;font:600 18px Inter,sans-serif;min-height:56px}
 .start .alt{background:none;border:1px solid #2a4a3a;font-size:16px}
 .note{font-size:14px;line-height:1.45;color:#cfe3d8;background:rgba(255,197,61,.1);border:1px solid rgba(255,197,61,.45);border-radius:12px;padding:10px 12px}
@@ -91,7 +92,7 @@ button:disabled{opacity:.45}
     <canvas id="ov"></canvas>
     <div class="topbar">
       <div class="pill status" id="status"><span class="dot"></span><span id="statusT">Ready</span></div>
-      <div class="pill" id="count" aria-label="Swings this session">0</div>
+      <div class="pill" id="countPill" aria-label="Swings this session"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 21V4M6 4l12 4-12 5"/></svg><span id="count">0</span></div>
       <button class="round" id="bSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       <button class="round" id="bStop" aria-label="Stop camera" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#ff4766"/></svg></button>
     </div>
@@ -110,8 +111,8 @@ button:disabled{opacity:.45}
         <rect x="52" y="108" width="20" height="36" rx="4" fill="#0b1c14" stroke="#3ee07f" stroke-width="2"/><path d="M56 144 L50 152 M68 144 L74 152" stroke="#3ee07f" stroke-width="2"/>
         <path d="M74 118 L212 36 M74 132 L212 152" stroke="#3ee07f" stroke-width="1.2" stroke-dasharray="3 4" opacity=".8"/>
         <path d="M70 172 L230 172" stroke="#ffc53d" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
-        <text x="150" y="191" fill="#ffc53d" font-family="Chakra Petch" font-size="13" text-anchor="middle">about 3 m, facing you</text>
-        <text x="62" y="100" fill="#3ee07f" font-family="Chakra Petch" font-size="12" text-anchor="middle">phone</text>
+        <text x="150" y="191" fill="#ffc53d" font-family="Chakra Petch, sans-serif",sans-serif font-size="13" text-anchor="middle">about 3 m, facing you</text>
+        <text x="62" y="100" fill="#3ee07f" font-family="Chakra Petch, sans-serif",sans-serif font-size="12" text-anchor="middle">phone</text>
       </svg></div>
       <h1>Swing Coach</h1>
       <ol class="steps"><li>Stand your phone upright on the ground about 3 m away, facing you.</li><li>Get your whole body and both feet in the picture.</li><li>Hold your address until it beeps, then swing. It talks you through every swing.</li></ol>
@@ -136,7 +137,7 @@ button:disabled{opacity:.45}
 .node{display:flex;flex-direction:column;gap:5px;cursor:zoom-in;background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:400;border-radius:10px}
 .node canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px;display:block;border:2px solid var(--line)}
 .node.ok canvas{border-color:var(--good)}.node.bad canvas{border-color:var(--bad)}
-.node b{font:700 14px "Chakra Petch"}
+.node b{font:700 14px "Chakra Petch",sans-serif}
 .faultlist{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .faultlist li{border-left:3px solid var(--bad);padding:2px 0 2px 10px}
 .faultlist li b{display:block;font-size:15px}.faultlist li span{font-size:14px;color:var(--dim)}
@@ -160,12 +161,15 @@ button:disabled{opacity:.45}
 .lsw{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:left;font-weight:400;min-height:0;width:100%}
 .lsw img{width:46px;aspect-ratio:9/16;object-fit:cover;border-radius:7px;background:#000;flex:none;border:2px solid var(--good)}
 .lsw.bad img{border-color:var(--bad)}
-.lsw div{flex:1}.lsw b{display:block;font:700 15px "Chakra Petch"}
+.lsw div{flex:1}.lsw b{display:block;font:700 15px "Chakra Petch",sans-serif}
 .lsw span{font-size:14px;color:var(--bad);display:block;line-height:1.35}.lsw.ok span{color:var(--good)}
 .lsw i{font-style:normal;color:var(--dim);font-size:22px;flex:none;padding-right:4px}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}
 button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .tiny{font-size:13px;color:var(--dim);margin:6px 0 0}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.pg:first-child{border-top:0}.pg b{font-size:15px;font-weight:600}.pg em{font:700 18px "Chakra Petch",sans-serif;font-style:normal;text-align:right;white-space:nowrap}
+.pg span{grid-column:1/-1;font-size:13px;color:var(--dim)}.pg .up{color:var(--good)}.pg .down{color:var(--bad)}
 </style>
 <section class="view" id="v-review" aria-label="Review">
   <div class="page">
@@ -180,6 +184,10 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
       <h2>Today</h2>
       <div class="stats"><div class="stat"><b id="sN">0</b><span>swings</span></div><div class="stat"><b id="sC">–</b><span>clean</span></div><div class="stat"><b id="sS">0</b><span>clean in a row</span></div></div>
       <div id="faults"></div>
+    </div>
+    <div class="card" id="progCard">
+      <h2>Progress <small>last 7 days vs the 7 before</small></h2>
+      <div id="prog"><p class="empty">Practise on a few different days and your trend shows up here.</p></div>
     </div>
     <div class="card" id="logCard">
       <h2>Practice log</h2>
@@ -223,8 +231,8 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
     </div>
     <div class="card guide">
       <h2>Getting good tracking</h2>
-      <ul><li>Phone upright, about 3 m away, level with your hips if you can prop it up.</li><li>Whole body and both feet in the picture, with nothing between you and the phone.</li><li>Keep the phone still. Everything is measured against your planted front foot.</li><li>Half swings mode handles back-to-back swings without stopping at address.</li><li>Use it from Safari rather than a Home Screen icon: iPhone Home Screen web apps are unreliable with the camera.</li></ul>
-      <p class="tiny">The camera tracks your body, not the club, so club checks are judged from where your hands are. Your log stays on this phone, in this browser. Use Share on any swing to send it to your laptop or a coach.</p>
+      <ul><li>Phone upright, about 3 m away, level with your hips if you can prop it up.</li><li>Whole body and both feet in the picture, with nothing between you and the phone.</li><li>Keep the phone still. Everything is measured against your planted front foot.</li><li>Half swings mode handles back-to-back swings without stopping at address.</li><li>Use it from Safari rather than a Home Screen web app: iPhone Home Screen web apps are unreliable with the camera.</li><li>Turn the volume up. If you can’t hear the voice, check the silent switch.</li><li>The screen stays on while the camera runs. If it still locks, set Auto-Lock to Never while you practise.</li></ul>
+      <p class="tiny">The camera tracks your body, not the club, so club checks are judged from where your hands are. Your log is saved on this phone, and on your laptop too if you set up sync in Settings. Use Share on any swing to send it to a coach.</p>
     </div>
   </div>
 </section>
@@ -242,7 +250,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .syncpill{font:500 13px Inter;color:var(--dim)}
 .viewer{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column}
 .viewer header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#e9f5ee}
-.viewer header b{flex:1;font:700 18px "Chakra Petch"}
+.viewer header b{flex:1;font:700 18px "Chakra Petch",sans-serif}
 .viewer header .sh{min-height:44px;font-size:15px;background:#12271d;color:#e9f5ee}
 .vtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .vtrack::-webkit-scrollbar{display:none}
@@ -250,7 +258,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .vslide img,.vslide canvas{max-width:100%;max-height:calc(100dvh - 260px);border-radius:12px;border:2px solid var(--good)}
 .vslide.bad img,.vslide.bad canvas{border-color:var(--bad)}
 .vcap{width:100%;max-width:520px;color:#e9f5ee}
-.vcap b{font:700 20px "Chakra Petch";display:block}.vslide.bad .vcap b{color:var(--bad)}.vslide.ok .vcap b{color:var(--good)}
+.vcap b{font:700 20px "Chakra Petch",sans-serif;display:block}.vslide.bad .vcap b{color:var(--bad)}.vslide.ok .vcap b{color:var(--good)}
 .vcap span{font-size:15px;color:#cfe3d8;display:block}
 .vnav{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .vnav button{flex:1;background:#12271d;color:#e9f5ee}
@@ -534,14 +542,15 @@ function showResult(ev, src, quiet) {
   $('vP').textContent = (ok ? (res.sparse ? 'Top and finish on track.' : 'All four positions on track. Keep going.') : E.MSG[first].fix + (res.errs.length > 1 ? `  (+${res.errs.length - 1} more)` : '')) + (res.sparse ? ` Impact wasn’t checked: tracking only ran at ${res.fps} frames a second. Close other apps or let the phone cool down.` : '');
   $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad'); $('verdict').hidden = false; $('dots').hidden = false; $('quick').hidden = false;
   $('verdict').style.animation = 'none'; void $('verdict').offsetWidth; $('verdict').style.animation = '';
+  clearTimeout(showResult.mini); if (running === 'live') showResult.mini = setTimeout(() => $('verdict').classList.add('mini'), 7000);
   const when = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
   $('lastWhen').textContent = when;
   const sparseNote = res.sparse ? `<li class="good" style="border-color:var(--warn)"><b>P2A and P2B not checked</b><span>Tracking ran at ${res.fps} frames a second, too slow to catch impact.</span></li>` : '';
   $('lastFaults').innerHTML = sparseNote + (ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
-  if (!quiet) { beep(ok); setTimeout(() => say(E.speech(res)), 350); }
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
+  if (!quiet) { beep(ok); const line = coachLine(res); setTimeout(() => say(line), 350); }
   renderSession();
-  if (last && last.keep) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
+  if (last && last.keep && last.ev) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
   last = { ev, W, H, keep, byPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
@@ -553,14 +562,36 @@ $('verdict').onclick = () => { if (last) tab('review'); };
 $('bReview').onclick = () => tab('review');
 $('bShareLast').onclick = () => { if (last) shareSwing(last.view); };
 
+// What to say after a swing: the main fault, and whether it keeps happening.
+const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function coachLine(res) {
+  const base = E.speech(res);
+  const n = session.length;
+  if (!res.errs.length) {
+    let streak = 0; for (let i = n - 1; i >= 0 && session[i].ok; i--) streak++;
+    return streak >= 3 ? `${base} That's ${WORDS[streak] || streak} clean in a row.` : base;
+  }
+  const first = res.errs[0]; let rep = 0;
+  for (let i = n - 1; i >= 0 && session[i].errs[0] === first; i--) rep++;
+  if (rep >= 2) {
+    const m = E.MSG[first];
+    return `${m.title} again, ${WORDS[rep] || rep} in a row. ${m.fix}` + (res.sparse ? ' The camera was too slow to check impact.' : '');
+  }
+  return base;
+}
+
 function renderSession() {
   const n = session.length, clean = session.filter(s => s.ok).length;
-  let streak = 0; for (let i = n - 1; i >= 0 && session[i].ok; i--) streak++;
-  $('sN').textContent = n; $('sC').textContent = n ? Math.round(clean / n * 100) + '%' : '–'; $('sS').textContent = streak;
-  $('count').textContent = n + (n === 1 ? ' swing' : ' swings');
-  const tally = {}; session.forEach(s => s.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  $('count').textContent = String(n);
+}
+function renderToday(rows) {
+  const n = rows.length, clean = rows.filter(r => !r.errs.length).length;
+  let streak = 0; for (const r of rows.slice().sort((a, b) => b.ts - a.ts)) { if (r.errs.length) break; streak++; }
+  $('sS').textContent = streak;
+  $('sN').textContent = n; $('sC').textContent = n ? Math.round(clean / n * 100) + '%' : '–';
+  const tally = {}; rows.forEach(r => r.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  $('faults').innerHTML = top.length ? top.map(([id, c]) => `<div class="f"><span>${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}</span><em>${c}</em><div class="tr"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>`).join('') : `<p class="empty" style="margin-top:12px">${n ? 'No faults yet. Keep it going.' : 'Your most common faults show up here.'}</p>`;
+  $('faults').innerHTML = top.length ? top.map(([id, c]) => `<div class="f"><span>${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}</span><em>${c}</em><div class="tr"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>`).join('') : `<p class="empty" style="margin-top:12px">${n ? 'No faults today. Keep it going.' : 'Your most common faults today show up here.'}</p>`;
 }
 $('bClear').onclick = () => { session = []; renderSession(); $('settings').hidden = true; toast('New session started'); };
 
@@ -596,7 +627,7 @@ function openViewer(v, start) {
 
 // ---------- slow-mo replay on the stage ----------
 async function replay() {
-  if (!last || replaying) return;
+  if (!last || !last.ev || replaying) return;
   tab('practise');
   replaying = true; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
   const { ev, W, H, keep, byPos, idxOf } = last, frames = ev.frames;
@@ -632,13 +663,23 @@ $('bReplay').onclick = replay; $('bReplay2').onclick = replay;
 
 // ---------- per-frame processing ----------
 const inAddress = f => f && f.hand.y - f.sh.y > Math.abs(f.sw);
+// Tells you what to fix about the shot before you swing
+function framing(lm, f) {
+  const v = i => lm[i][2] == null ? 1 : lm[i][2];
+  if (lm[0][1] < 0.03 || v(0) < 0.4) return 'Head cut off: move phone back';
+  if (v(27) < 0.45 || v(28) < 0.45 || lm[27][1] > 0.985 || lm[28][1] > 0.985) return 'Feet not in shot: move back';
+  const tall = Math.max(lm[27][1], lm[28][1]) - lm[0][1];
+  if (tall < 0.35) return 'Too far away: move closer';
+  if (f) { const torso = Math.hypot(f.sh.x - f.hip.x, f.sh.y - f.hip.y) || 1; if (Math.abs(f.sw) / torso < 0.4 && inAddress(f)) return 'Turn to face the phone'; }
+  return '';
+}
 function process(t, result, src) {
   const lm = result && result.landmarks && result.landmarks[0] ? result.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
   const ev = engine.push(t, lm, src.W, src.H);
   if (ev) {
-    if (ev.type === 'address') { status('Locked in. Swing!', 'live'); beep(true); }
+    if (ev.type === 'address') { status('Locked in: swing!', 'live'); beep(true); }
     if (ev.type === 'start') status('Swing detected', 'swing');
-    if (ev.type === 'swing') { status('Next one when ready', 'live'); showResult(ev, src); }
+    if (ev.type === 'swing') { status('Ready for the next', 'live'); showResult(ev, src); }
     if (ev.type === 'abort') status('Settle at address', 'live');
     if (ev.type === 'lost') status('Step into the frame', '');
   }
@@ -657,7 +698,7 @@ function process(t, result, src) {
     if (engine.state !== 'search') drawGuides(octx, base, src.W, src.H, m, live, d);
     drawTrail(octx, trail, m, d);
     drawPose(octx, lm, src.W, src.H, m, { scale: d, parts: live && live.headOut ? ['head'] : [] });
-    if (engine.state === 'search') status(inAddress(f) ? 'Hold still…' : 'Take your address', '');
+    if (engine.state === 'search') status(framing(lm, f) || (inAddress(f) ? 'Hold still…' : 'Take your address'), '');
   } else if (engine.state === 'search') status('Step into the frame', '');
 }
 
@@ -674,6 +715,15 @@ function camHelp(e) {
   return 'The camera didn’t start' + (n ? ` (${n})` : '') + '. Try again, or open the link in Safari.';
 }
 const openCam = face => navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); }
+    else if (!on && wake) { await wake.release(); wake = null; }
+  } catch (e) { wake = null; }
+  if (on && !wake && !keepAwake.warned) { keepAwake.warned = true; toast('Tip: set Auto-Lock to Never while practising, so the screen stays on.'); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && running === 'live') keepAwake(true); });
 async function startLive() {
   unlockVoice();
   $('bLive').disabled = true; $('camNote').hidden = true; status('Opening camera…');
@@ -705,7 +755,7 @@ async function startLive() {
     }
     requestAnimationFrame(loop);
   };
-  running = 'live'; loop();
+  running = 'live'; loop(); keepAwake(true);
 }
 async function switchCamera() {
   const v = $('vid');
@@ -718,7 +768,7 @@ async function switchCamera() {
   engine.reset(); clearRing(); status('Take your address', '');
 }
 function stop() {
-  running = null;
+  running = null; keepAwake(false);
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   const v = $('vid'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
   octx.clearRect(0, 0, ov.width, ov.height);
@@ -828,9 +878,9 @@ async function logSwing(res) {
   await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, thumbs, synced: false }));
   logDay = dayKey(ts);
   sync();
-  if ($('v-review').classList.contains('on')) refreshLog();
+  refreshLog();
 }
-async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push({ day: c.value.day, ok: !c.value.errs.length }); c.continue(); } else set(out); }; })) || []; }
+async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push({ day: c.value.day, ts: c.value.ts, ok: !c.value.errs.length, errs: c.value.errs }); c.continue(); } else set(out); }; })) || []; }
 async function dayRows(day) { return (await tx('readonly', (st, set) => { const rq = st.index('day').getAll(day); rq.onsuccess = () => set(rq.result); })) || []; }
 
 let logDay = dayKey(Date.now()), shown = 20, urls = [], days = [], rowsCache = [];
@@ -838,7 +888,41 @@ async function refreshLog() {
   const meta = await allMeta(), by = {};
   meta.forEach(m => (by[m.day] = by[m.day] || []).push(m));
   days = Object.keys(by).sort();
+  renderToday(by[dayKey(Date.now())] || []);
+  renderProgress(meta);
+  if (!last) showLatestLogged();
   drawChart(by); await renderDay();
+}
+function renderProgress(meta) {
+  const now = Date.now(), wk = 7 * 864e5;
+  const a = meta.filter(m => m.ts > now - wk), b = meta.filter(m => m.ts <= now - wk && m.ts > now - 2 * wk);
+  if (a.length < 3 || b.length < 3) { $('prog').innerHTML = `<p class="empty">${a.length} swing${a.length === 1 ? '' : 's'} this week. Once you have a few swings in two different weeks, you'll see what's improving here.</p>`; return; }
+  const pct = (arr, f) => Math.round(arr.filter(f).length / arr.length * 100);
+  const rowHtml = (label, now, was, goodWhenUp) => {
+    const d = now - was, better = goodWhenUp ? d > 0 : d < 0, cls = d === 0 ? '' : better ? 'up' : 'down', arrow = d === 0 ? '' : d > 0 ? '▲ ' : '▼ ';
+    return `<div class="pg"><b>${label}</b><em class="${cls}">${arrow}${now}%</em><span>was ${was}% the week before${d === 0 ? '' : better ? ' · improving' : ' · getting worse'}</span></div>`;
+  };
+  const tally = {}; a.concat(b).forEach(m => m.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
+  const top = Object.entries(tally).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]);
+  $('prog').innerHTML = rowHtml('Clean swings', pct(a, m => m.ok), pct(b, m => m.ok), true) +
+    top.map(id => rowHtml(`${POS_SHORT[E.MSG[id].pos]} · ${E.MSG[id].title}`, pct(a, m => m.errs.includes(id)), pct(b, m => m.errs.includes(id)), false)).join('');
+}
+// With no swing yet this visit (e.g. on the laptop), show the latest logged swing as "Last swing"
+async function showLatestLogged() {
+  const rows = await (async () => { const d = days[days.length - 1]; return d ? (await dayRows(d)).sort((x, y) => y.ts - x.ts) : []; })();
+  const r = rows[0]; if (!r || last) return;
+  const byPos = { '1': [], '2a': [], '2b': [], '3': [] }; r.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
+  await Promise.all(POS.map((p, i) => new Promise(res => {
+    const node = $('n' + p), cv = node.querySelector('canvas'), blob = r.thumbs && r.thumbs[i];
+    node.className = 'node ' + (byPos[p].length ? 'bad' : 'ok');
+    if (!blob) return res();
+    const im = new Image(); im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(im.src); res(); }; im.onerror = res; im.src = URL.createObjectURL(blob);
+  })));
+  const when = new Date(r.ts).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  $('lastWhen').textContent = when;
+  $('lastFaults').innerHTML = !r.errs.length ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : r.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join('');
+  last = { logged: true, view: { errs: r.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
+  $('bShareLast').disabled = false;
 }
 function drawChart(by) {
   const s = $('chart'), W = s.clientWidth || 300, H = s.clientHeight || 150, pad = 22;
@@ -850,12 +934,12 @@ function drawChart(by) {
     const h = x.n / max * (H - pad - 8), sel = x.k === logDay;
     svg += `<rect class="bk" data-k="${x.k}" x="${4 + i * bw}" y="0" width="${bw}" height="${H}" fill="${sel ? 'rgba(70,227,255,.12)' : 'transparent'}"/>`;
     if (x.n) svg += `<rect x="${4 + i * bw + bw * 0.18}" y="${H - pad - h}" width="${bw * 0.64}" height="${h}" rx="2" fill="${sel ? 'var(--track)' : 'color-mix(in srgb,var(--good) 45%,transparent)'}" pointer-events="none"/>`;
-    if (i % (W < 420 ? 10 : 5) === 0 || i === 29) svg += `<text x="${i === 0 ? 4 : i === 29 ? W - 2 : 4 + i * bw + bw / 2}" y="${H - 6}" fill="var(--dim)" font-size="11" text-anchor="${i === 0 ? 'start' : i === 29 ? 'end' : 'middle'}" font-family="Chakra Petch">${i === 29 ? 'Today' : x.d.getDate() + '/' + (x.d.getMonth() + 1)}</text>`;
+    if (i % (W < 420 ? 10 : 5) === 0 || i === 29) svg += `<text x="${i === 0 ? 4 : i === 29 ? W - 2 : 4 + i * bw + bw / 2}" y="${H - 6}" fill="var(--dim)" font-size="11" text-anchor="${i === 0 ? 'start' : i === 29 ? 'end' : 'middle'}" font-family="Chakra Petch, sans-serif",sans-serif>${i === 29 ? 'Today' : x.d.getDate() + '/' + (x.d.getMonth() + 1)}</text>`;
   });
   const pts = list.map((x, i) => x.c == null ? null : [4 + i * bw + bw / 2, y(x.c)]).filter(Boolean);
   if (pts.length > 1) svg += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--good)" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`;
   pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--good)" pointer-events="none"/>`);
-  s.innerHTML = svg + `<text x="${W - 2}" y="12" fill="var(--dim)" font-size="11" text-anchor="end" font-family="Chakra Petch">100% clean</text></svg>`;
+  s.innerHTML = svg + `<text x="${W - 2}" y="12" fill="var(--dim)" font-size="11" text-anchor="end" font-family="Chakra Petch, sans-serif",sans-serif>100% clean</text></svg>`;
   s.querySelectorAll('.bk').forEach(r => r.onclick = () => { logDay = r.dataset.k; shown = 20; refreshLog(); });
 }
 const nice = k => { const [Y, M, D] = k.split('-').map(Number); return new Date(Y, M - 1, D).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }); };
