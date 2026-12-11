@@ -214,7 +214,7 @@
             const res = analyze(buf, base, mode, strict, ts);
             const frames = buf; buf = []; state = 'cool'; cool = t + 0.1 * ts;
             if (res) stats.swings++; else stats.aborts++;
-            return res ? { type: 'swing', result: res, frames, base } : { type: 'abort' };
+            return res ? { type: 'swing', result: res, frames, base, timeScale: ts } : { type: 'abort' };
           }
         }
       }

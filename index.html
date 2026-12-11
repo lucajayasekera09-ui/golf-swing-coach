@@ -56,6 +56,9 @@ button:disabled{opacity:.45}
 @keyframes pulse{50%{opacity:.35}}
 .round{width:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(4,14,9,.8);border-color:rgba(70,227,255,.3);display:flex;align-items:center;justify-content:center;flex:none;color:#e9f5ee}
 .round svg{width:22px;height:22px}
+.flip{position:absolute;top:calc(60px + env(safe-area-inset-top));right:12px;z-index:4;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;background:rgba(4,14,9,.8);border:1px solid rgba(70,227,255,.3);color:#e9f5ee;font-size:14px}
+.flip svg{width:22px;height:22px}
+.stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
 .modebar{position:absolute;top:calc(60px + env(safe-area-inset-top));left:12px;display:flex;background:rgba(4,14,9,.8);border:1px solid rgba(70,227,255,.3);border-radius:999px;padding:3px;z-index:4}
 .modebar button{border:0;background:none;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;color:#9fbfb0}
 .modebar button[aria-pressed=true]{background:#1d3a2c;color:#e9f5ee}
@@ -97,6 +100,7 @@ button:disabled{opacity:.45}
       <button class="round" id="bStop" aria-label="Stop camera" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#ff4766"/></svg></button>
     </div>
     <div class="modebar" role="group" aria-label="Mode"><button data-mode="full" aria-pressed="true">Full swing</button><button data-mode="half" aria-pressed="false">Half swings</button></div>
+    <button class="flip" id="bFlip" aria-label="Flip camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M9.5 11.5a3 3 0 0 1 5-1M14.5 15.5a3 3 0 0 1-5 1"/><path d="M14.8 9v1.8H13M9.2 18v-1.8H11"/></svg><span id="flipT">Back</span></button>
     <div class="bottom">
       <div class="dots" id="dots" hidden></div>
       <button class="verdict" id="verdict" hidden aria-live="polite"><b id="vT"></b><span id="vP"></span><small>Tap to see the frames</small></button>
@@ -274,6 +278,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 <div class="sheet" id="settings" hidden><div role="dialog" aria-label="Settings">
   <h2>Settings <button id="sClose">Done</button></h2>
   <div><label>How strict</label><div class="seg" id="segK"><button data-k="1.3">Easy</button><button data-k="1">Normal</button><button data-k="0.8">Strict</button></div><p class="hint">Easy only calls clear faults. Strict calls small ones too.</p></div>
+  <div><label>Instant replay after each swing</label><div class="seg" id="segR"><button data-r="1">On</button><button data-r="0">Off</button></div><p class="hint">Replays the swing and freezes on your mistake for a couple of seconds, then goes back to live.</p></div>
   <div><label>Spoken feedback</label><div class="seg" id="segV"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div><label>Camera</label><div class="seg" id="segC"><button data-c="environment">Back</button><button data-c="user">Front (selfie)</button></div><p class="hint">The front camera lets you watch the screen while you swing.</p></div>
   <div id="syncBox"><label>Sync your log to your laptop</label>
@@ -300,13 +305,13 @@ let framed = true; try { framed = window.self !== window.top; } catch (e) {}
 const inClaude = framed && location.hostname !== 'lucajayasekera09-ui.github.io';
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-let mode = 'full', strict = 1, voiceOn = true, facing = 'environment';
+let mode = 'full', strict = 1, voiceOn = true, facing = 'environment', replayOn = true;
 let landmarker = null, landmarkerFull = null, running = null, stream = null;
 const engine = E.createEngine({ mode, strict });
 let ring = [], trail = [], last = null, session = [], replaying = false, tts = null, afterReplay = [];
 
-try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; } catch (e) {}
-const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; if (s.replay === false) replayOn = false; } catch (e) {}
+const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing, replay: replayOn })); } catch (e) {} };
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
 // ---------- tabs ----------
@@ -322,13 +327,15 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.d
 function setMode(m) { mode = m; engine.setMode(m); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); save(); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function paintSettings() {
+  document.querySelectorAll('#segR button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.r === '1') === replayOn));
   document.querySelectorAll('#segK button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === strict));
   document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === voiceOn));
   document.querySelectorAll('#segC button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === facing));
 }
 document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); save(); paintSettings(); });
+document.querySelectorAll('#segR button').forEach(b => b.onclick = () => { replayOn = b.dataset.r === '1'; save(); paintSettings(); });
 document.querySelectorAll('#segV button').forEach(b => b.onclick = () => { voiceOn = b.dataset.v === '1'; save(); paintSettings(); });
-document.querySelectorAll('#segC button').forEach(b => b.onclick = () => { const was = facing; facing = b.dataset.c; save(); paintSettings(); if (running === 'live' && was !== facing) switchCamera(); });
+document.querySelectorAll('#segC button').forEach(b => b.onclick = () => { const was = facing; facing = b.dataset.c; save(); paintSettings(); paintFlip(); if (running === 'live' && was !== facing) switchCamera(); });
 $('bSettings').onclick = () => { paintSettings(); $('settings').hidden = false; };
 $('sClose').onclick = () => { $('settings').hidden = true; };
 $('settings').onclick = e => { if (e.target === $('settings')) $('settings').hidden = true; };
@@ -432,7 +439,9 @@ function drawGuides(ctx, base, W, H, m, live, scale) {
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + base.dir * S * 1.2, ay); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ax + base.dir * S * 1.35, ay); ctx.lineTo(ax + base.dir * S * 1.1, ay - 7 * sc); ctx.lineTo(ax + base.dir * S * 1.1, ay + 7 * sc); ctx.fill();
   ctx.font = `600 ${Math.round(12 * sc)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'center';
-  ctx.fillText('TARGET', ax + base.dir * S * 0.6, ay + 16 * sc);
+  const tx = ax + base.dir * S * 0.6;
+  if (ctx === octx && mirrored()) { ctx.translate(tx, 0); ctx.scale(-1, 1); ctx.translate(-tx, 0); }
+  ctx.fillText('TARGET', tx, ay + 16 * sc);
   ctx.restore();
 }
 function drawTrail(ctx, pts, m, scale) {
@@ -454,7 +463,9 @@ function tag(ctx, x, y, text, color, sc) {
   x = Math.max(4, Math.min(ctx.canvas.width - w - 4, x)); y = Math.max(4, Math.min(ctx.canvas.height - h - 4, y));
   ctx.fillStyle = 'rgba(4,14,9,.85)'; ctx.strokeStyle = color; ctx.lineWidth = 1.5 * sc;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 6 * sc) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 7 * sc, y + h / 2);
+  ctx.fillStyle = color; ctx.textBaseline = 'middle';
+  if (ctx === octx && mirrored()) { ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(x + w / 2), 0); }
+  ctx.fillText(text, x + 7 * sc, y + h / 2);
   ctx.restore();
 }
 
@@ -549,6 +560,7 @@ function showResult(ev, src, quiet) {
   $('lastFaults').innerHTML = sparseNote + (ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
   if (!quiet) { beep(ok); const line = coachLine(res); setTimeout(() => say(line), 350); }
+  if (!quiet && replayOn && running === 'live') setTimeout(() => replay(true), 250);
   renderSession();
   if (last && last.keep && last.ev) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
@@ -626,15 +638,21 @@ function openViewer(v, start) {
 }
 
 // ---------- slow-mo replay on the stage ----------
-async function replay() {
+// quick = the instant replay after each swing: plays the swing at about half speed, then
+// freezes on the position you got wrong (or impact if it was clean) and goes back to live.
+let replayAbort = false;
+const wait = ms => new Promise(r => { const t0 = performance.now(); const tick = () => (replayAbort || performance.now() - t0 >= ms) ? r() : setTimeout(tick, 40); tick(); });
+async function replay(quick) {
+  quick = quick === true;
   if (!last || !last.ev || replaying) return;
-  tab('practise');
-  replaying = true; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
+  if (!quick) tab('practise');
+  replaying = true; replayAbort = false; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
   const { ev, W, H, keep, byPos, idxOf } = last, frames = ev.frames;
+  const errPos = POS.find(p => byPos[p].length), stopAt = quick ? idxOf[errPos || '2b'] : -1;
   try {
     const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
     const d = sizeCanvas(ov), pts = [];
-    for (let i = 0; i < frames.length; i++) {
+    for (let i = 0; i < frames.length && !replayAbort; i++) {
       const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
       const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
       const item = keep.length ? nearest(keep, f.t) : null;
@@ -644,22 +662,31 @@ async function replay() {
       drawGuides(octx, ev.base, W, H, m, null, d);
       drawTrail(octx, pts, m, d);
       drawPose(octx, f.lm, W, H, m, { parts, scale: d });
-      tag(octx, 12 * d, 110 * d, 'SLOW-MO', '#46e3ff', d);
-      if (p) {
+      tag(octx, 12 * d, 110 * d, quick ? 'INSTANT REPLAY' : 'SLOW-MO', '#46e3ff', d);
+      if (quick) {
+        if (i === stopAt) {
+          const bad = byPos[p] || [];
+          tag(octx, 12 * d, 140 * d, bad.length ? `${POS_SHORT[p]} · ${E.MSG[bad[0]].title}` : 'Clean through impact', bad.length ? '#ff4766' : '#3ee07f', d * 1.7);
+          await wait(bad.length ? 2400 : 900);
+          break;
+        }
+        const dt = i + 1 < frames.length ? (frames[i + 1].t - f.t) / (ev.timeScale || 1) : 0.03;
+        await wait(Math.min(120, Math.max(20, dt * 2000)));
+      } else if (p) {
         const msg = byPos[p].length ? E.MSG[byPos[p][0]].title : 'Good';
         tag(octx, 12 * d, ov.height * 0.6, `${POS_SHORT[p]} · ${msg}`, byPos[p].length ? '#ff4766' : '#3ee07f', d * 1.4);
-        await new Promise(r => setTimeout(r, 1400));
-      } else await new Promise(r => setTimeout(r, 120));
+        await wait(1400);
+      } else await wait(120);
     }
-    await new Promise(r => setTimeout(r, 600));
+    if (!quick) await wait(600);
   } finally {
     octx.clearRect(0, 0, ov.width, ov.height);
-    replaying = false; $('bReplay').textContent = 'Slow-mo replay';
+    replaying = false; replayAbort = false; $('bReplay').textContent = 'Slow-mo replay';
     afterReplay.splice(0).forEach(fn => fn());
     if (!running) $('start').hidden = false;
   }
 }
-$('bReplay').onclick = replay; $('bReplay2').onclick = replay;
+$('bReplay').onclick = () => replay(); $('bReplay2').onclick = () => replay();
 
 // ---------- per-frame processing ----------
 const inAddress = f => f && f.hand.y - f.sh.y > Math.abs(f.sw);
@@ -683,6 +710,8 @@ function process(t, result, src) {
     if (ev.type === 'abort') status('Settle at address', 'live');
     if (ev.type === 'lost') status('Step into the frame', '');
   }
+  // a real new backswing (hands up near shoulder height) cuts the instant replay short
+  if (replaying && lm && engine.state === 'swing' && engine.base) { const f = E.feat(t, lm, src.W, src.H); if (f && (engine.base.sh.y - f.hand.y) / engine.base.S > -0.2) replayAbort = true; }
   if (replaying || !src.draw) return;
   const d = sizeCanvas(ov), m = fit(src.W, src.H, ov.width, ov.height);
   octx.clearRect(0, 0, ov.width, ov.height);
@@ -739,6 +768,7 @@ async function startLive() {
   try { await v.play(); } catch (e) {}
   if (!landmarker) { status('Loading tracker…'); try { landmarker = await loadModel('lite'); } catch (e) { $('camNote').textContent = 'The body tracker couldn’t load on this browser. Try Safari or Chrome.'; $('camNote').hidden = false; $('bLive').disabled = false; return; } }
   $('start').hidden = true; $('bStop').hidden = false; $('bLive').disabled = false;
+  running = 'live'; paintFlip(); running = null;
   engine.reset(); clearRing(); status('Take your address', '');
   const src = { W: v.videoWidth, H: v.videoHeight, ring, draw: true };
   let lastT = -1, frozen = 0;
@@ -757,22 +787,42 @@ async function startLive() {
   };
   running = 'live'; loop(); keepAwake(true);
 }
+// Front camera is shown like a mirror so it's natural to watch yourself; the analysis is unaffected.
+const mirrored = () => running === 'live' && actualFacing() === 'user';
+function actualFacing() { const t = stream && stream.getVideoTracks()[0]; const f = t && t.getSettings && t.getSettings().facingMode; return f || facing; }
+function paintFlip() {
+  $('flipT').textContent = facing === 'user' ? 'Front' : 'Back';
+  $('stage').classList.toggle('mirror', mirrored());
+}
+let switching = false;
 async function switchCamera() {
-  const v = $('vid');
+  if (switching) return; switching = true;
+  const v = $('vid'), was = actualFacing(), target = facing;
   status('Switching camera…');
   if (stream) stream.getTracks().forEach(t => t.stop());
-  let next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).catch(() => null);
-  if (!next) next = await openCam(facing).catch(() => null);
+  let next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: target }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).catch(() => null);
+  if (!next) next = await openCam(target).catch(() => null);
+  if (!next) { facing = was; next = await openCam(was).catch(() => null); }
+  switching = false;
+  if (next && facing !== target && running === 'live') { next.getTracks().forEach(t => t.stop()); stream = null; return switchCamera(); }
   if (!next) { status('Camera blocked'); return; }
   stream = next; v.srcObject = stream; await v.play().catch(() => {});
-  engine.reset(); clearRing(); status('Take your address', '');
+  const got = actualFacing();
+  if (got !== facing) { facing = got; toast('This device only has one camera available here'); }
+  save(); paintSettings(); paintFlip();
+  engine.reset(); clearRing(); trail = []; status('Take your address', '');
 }
+$('bFlip').onclick = () => {
+  facing = facing === 'user' ? 'environment' : 'user';
+  save(); paintSettings(); paintFlip();
+  if (running === 'live') switchCamera(); else toast(facing === 'user' ? 'Front camera: you can watch the screen while you swing' : 'Back camera: better picture');
+};
 function stop() {
   running = null; keepAwake(false);
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   const v = $('vid'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
   octx.clearRect(0, 0, ov.width, ov.height);
-  $('start').hidden = false; $('bStop').hidden = true; status('Ready');
+  $('start').hidden = false; $('bStop').hidden = true; status('Ready'); paintFlip();
 }
 $('bLive').onclick = startLive;
 $('bStop').onclick = stop;
@@ -796,7 +846,7 @@ $('file').onchange = async () => {
   if (!landmarkerFull) { status('Loading tracker…'); landmarkerFull = await loadModel('full'); }
   const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.muted = true;
   await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
-  $('start').hidden = true; $('bStop').hidden = false; $('verdict').hidden = true;
+  $('start').hidden = true; $('bStop').hidden = false; $('verdict').hidden = true; $('bFlip').hidden = true;
   clearRing();
   const W = v.videoWidth, H = v.videoHeight;
   const runs = [1, 4, 8].map(ts => ({ ts, eng: E.createEngine({ mode, strict, timeScale: ts, minStill: 0.15 }), swings: [], started: false }));
@@ -857,7 +907,7 @@ $('file').onchange = async () => {
   $('verdict').className = 'verdict ' + (found && !topE ? 'ok' : 'bad'); $('verdict').hidden = false;
   $('dots').hidden = !found; $('quick').hidden = !found;
   setTimeout(() => say(summary), 600);
-  running = null;
+  running = null; $('bFlip').hidden = inClaude;
 };
 
 // ---------- practice log (IndexedDB, stays on this device) ----------
@@ -1041,7 +1091,8 @@ if (inClaude) $('syncBox').hidden = true;
 else if (token) { $('tok').placeholder = 'Saved. Paste a new one to replace it'; $('bSyncTop').hidden = false; syncState('Sync ready'); sync(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
-if (inClaude) $('bShareLast').hidden = true;
+if (inClaude) { $('bShareLast').hidden = true; $('bFlip').hidden = true; }
+paintFlip();
 if (inClaude) { $('camNote').textContent = 'You’re in the copy inside Claude, which isn’t allowed to use the camera. Open the live app in Safari to practise, or check a recorded video here.'; $('camNote').hidden = false; $('goLive').hidden = false; $('bLive').hidden = true; }
 renderSession();
 }
