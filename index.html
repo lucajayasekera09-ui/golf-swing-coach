@@ -854,7 +854,9 @@ function openPlayer(data, title, onClose) {
   return el;
 }
 function openLastPlayer() {
-  if (!last || !last.ev || replaying) return;
+  if (!last || !last.ev) return;
+  // if the instant replay is still running, stop it and open the player once it has finished
+  if (replaying) { if (document.querySelector('.player')) return; replayAbort = true; return setTimeout(openLastPlayer, 120); }
   replaying = true;
   const { ev, W, H, keep, byPos, idxOf } = last;
   openPlayer({ frames: ev.frames, base: ev.base, W, H, byPos, mbPos: last.mbPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, 'Last swing', () => { replaying = false; afterReplay.splice(0).forEach(fn => fn()); });
@@ -874,7 +876,7 @@ async function replay(quick) {
     if (!running) $('start').hidden = false;
   }
 }
-$('bReplay').onclick = () => { if (replaying) { replayAbort = true; setTimeout(openLastPlayer, 150); } else openLastPlayer(); };
+$('bReplay').onclick = () => openLastPlayer();
 $('bReplay2').onclick = () => openLastPlayer();
 
 // ---------- per-frame processing ----------
