@@ -10,7 +10,7 @@
     const lw = p(I.lw), rw = p(I.rw), le = p(I.le), la = p(I.la), ra = p(I.ra);
     if (Math.min(ls.v, rs.v, lh.v, rh.v) < 0.3) return null;
     return {
-      t, lm, nose, ls, le, lw, la: la.v > 0.4 ? la : null,
+      t, lm, W, H, nose, ls, le, lw, la: la.v > 0.4 ? la : null,
       // the lower ankle is the planted foot (a heel lifts at the top and at the finish)
       footY: la.v > 0.4 && ra.v > 0.4 ? Math.max(la.y, ra.y) : la.v > 0.4 ? la.y : null,
       sh: { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 },
@@ -50,7 +50,7 @@
   const POS_NAME = { '1': 'Position 1', '2a': 'Position 2A', '2b': 'Position 2B', '3': 'Position 3' };
   const SPOKEN = { '1': 'Position one', '2a': 'Position two A', '2b': 'Position two B', '3': 'Position three' };
 
-  function analyze(frames, base, mode, strict, ts) {
+  function analyze(frames, base, mode, strict, ts, ref) {
     ts = ts || 1;
     const k = strict || 1, S = base.S, dir = base.dir;
     // Everything is measured against the lead ankle, which stays planted, so a slightly
@@ -90,47 +90,68 @@
     let p3 = maxF;
     for (let i = maxF; i < m.length && m[i].t <= m[maxF].t + 0.25 * ts; i++) p3 = i;
 
-    const errs = [], T = m[top], A = m[p2a], B = m[imp], F = m[p3];
-    // Position 1
-    if (T.noseDx < -0.28 * k) errs.push('headBack');
-    if (T.noseDy > 0.22 * k) errs.push('headDrop');
-    if (T.hipDx < -0.3 * k) errs.push('sway');
-    if (mode === 'full' && T.h < 0.55 / k) errs.push('shortTop');
-    if (mode === 'half' && T.h > 0.75 * k) errs.push('halfLong');
-    if (mode === 'half' && T.h < -0.35 / k) errs.push('halfShort');
-    // Position 2A
+    const T = m[top], A = m[p2a], B = m[imp], F = m[p3];
+    // With a model swing (full swings), each check is "how far from your model swing";
+    // without one (half swings), fixed limits are used.
+    const R = mode === 'full' && ref ? ref : null, tol = x => x * k;
     const shift = A.hipDx - T.hipDx;
-    if (shift < 0.12 / k) errs.push('noShift');
-    if (A.noseDx > 0.4 * k) errs.push('lunge');
-    // Position 2B
-    if (B.a < -0.1 * k) errs.push('flip');
-    if (B.hipDx < 0.1 / k) errs.push('weightBack');
-    if (B.noseDy < -0.22 * k) errs.push('rise');
     const arm = angle(B.f.ls, B.f.le, B.f.lw);
-    if (arm < 140 / Math.sqrt(k)) errs.push('bentArm');
-    // Position 3
     const finW = F.hipOverLead != null && base.la ? F.hipOverLead - (base.hip.x - base.la.x) * dir / S : F.hipDx;
-    if (finW < 0.3 / k) errs.push('hangBack');
-    if (mode === 'full' && F.h < -0.4 / k) errs.push('noFinish');
-    else if (mode === 'full' && F.swR > 0.6 * k) errs.push('noTurn');
-    if (mode === 'half' && F.a < 0.7 / k) errs.push('shortFin');
+    const fail = {};
+    if (R) {
+      fail.headBack = T.noseDx < R.topHead - tol(0.13);
+      fail.headDrop = T.noseDy > R.topDrop + tol(0.15);
+      fail.sway = T.hipDx < R.topSway - tol(0.18);
+      fail.shortTop = T.h < R.topH - tol(0.25);
+      fail.noShift = shift < R.shift - tol(0.2);
+      fail.lunge = A.noseDx > R.lunge + tol(0.25);
+      fail.flip = B.a < R.impHands - tol(0.2);
+      fail.weightBack = B.hipDx < R.impHips - tol(0.2);
+      fail.rise = -B.noseDy > R.impRise + tol(0.2);
+      fail.bentArm = arm < R.arm - tol(20);
+      fail.hangBack = finW < R.finHips - tol(0.3);
+      fail.noFinish = F.h < R.finH - tol(0.9);
+      fail.noTurn = !fail.noFinish && F.swR > R.finTurn + tol(0.35);
+    } else {
+      fail.headBack = T.noseDx < -0.28 * k;
+      fail.headDrop = T.noseDy > 0.22 * k;
+      fail.sway = T.hipDx < -0.3 * k;
+      fail.shortTop = mode === 'full' && T.h < 0.55 / k;
+      fail.halfLong = mode === 'half' && T.h > 0.75 * k;
+      fail.halfShort = mode === 'half' && T.h < -0.35 / k;
+      fail.noShift = shift < 0.12 / k;
+      fail.lunge = A.noseDx > 0.4 * k;
+      fail.flip = B.a < -0.1 * k;
+      fail.weightBack = B.hipDx < 0.1 / k;
+      fail.rise = B.noseDy < -0.22 * k;
+      fail.bentArm = arm < 140 / Math.sqrt(k);
+      fail.hangBack = finW < 0.3 / k;
+      fail.noFinish = mode === 'full' && F.h < -0.4 / k;
+      fail.noTurn = mode === 'full' && !fail.noFinish && F.swR > 0.6 * k;
+      fail.shortFin = mode === 'half' && F.a < 0.7 / k;
+    }
+    const errs = Object.keys(MSG).filter(id => fail[id]);
 
     // Too few frames through the downswing means impact may have been missed: don't guess at 2A/2B.
     const span = (m[m.length - 1].t - m[0].t) / ts, fps = span > 0 ? (m.length - 1) / span : 0;
     const sparse = fps < 12 || imp - top < 4;
-    const kept = sparse ? errs.filter(id => MSG[id].pos !== '2a' && MSG[id].pos !== '2b') : errs;
+    // When tracking is slow the exact top, impact and finish frames can be missed, so only the
+    // checks that don't depend on catching an exact frame are kept.
+    const SPARSE_OK = { headBack: 1, headDrop: 1, sway: 1, hangBack: 1, halfLong: 1 };
+    const kept = sparse ? errs.filter(id => SPARSE_OK[id]) : errs;
     const r = n => Math.round(n * 100) / 100;
     return {
       mode, errs: kept, sparse, fps: Math.round(fps),
       idx: { top, p2a, imp, p3 },
+      poses: [top, p2a, imp, p3].map(i => m[i].f.lm.map(q => [Math.round(((q[0] * base.W - base.hip.x) * dir / S) * 1000) / 1000, Math.round(((q[1] * base.H - base.hip.y) / S) * 1000) / 1000])),
       times: { '1': T.t, '2a': A.t, '2b': B.t, '3': F.t },
-      metrics: { topHead: r(T.noseDx), topDrop: r(T.noseDy), topH: r(T.h), shift: r(shift), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a) }
+      metrics: { topHead: r(T.noseDx), topDrop: r(T.noseDy), topSway: r(T.hipDx), topH: r(T.h), shift: r(shift), lunge: r(A.noseDx), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a), finH: r(F.h) }
     };
   }
 
   function createEngine(opt) {
     opt = opt || {};
-    let mode = opt.mode || 'full', strict = opt.strict || 1;
+    let mode = opt.mode || 'full', strict = opt.strict || 1, ref = opt.ref || null;
     const ts = opt.timeScale || 1, minStill = opt.minStill || 0.35;
     let lastF = null;
     const stats = { pose: 0, frames: 0, still: 0, faceOn: 0, address: 0, sideOn: 0, starts: 0, aborts: 0, swings: 0 };
@@ -146,7 +167,7 @@
         hand: { x: avg(f => f.hand.x), y: avg(f => f.hand.y) },
         la: win.every(f => f.la) ? { x: avg(f => f.la.x), y: avg(f => f.la.y) } : null,
         footY: win.every(f => f.footY != null) ? avg(f => f.footY) : null,
-        lm: win[win.length - 1].lm
+        lm: win[win.length - 1].lm, W: win[win.length - 1].W, H: win[win.length - 1].H
       };
     }
     function isAddress(f) {
@@ -211,7 +232,7 @@
           if (a > 0) finH = Math.max(finH, h);
           const fallingBack = finH > -9 && h < finH - 0.45 && t - tThrough > 0.25 * ts;
           if (t - tThrough > 1.6 * ts || fallingBack || (stillSince && t - stillSince > 0.3 * ts && t - tThrough > 0.5 * ts)) {
-            const res = analyze(buf, base, mode, strict, ts);
+            const res = analyze(buf, base, mode, strict, ts, ref);
             const frames = buf; buf = []; state = 'cool'; cool = t + 0.1 * ts;
             if (res) stats.swings++; else stats.aborts++;
             return res ? { type: 'swing', result: res, frames, base, timeScale: ts } : { type: 'abort' };
@@ -223,7 +244,7 @@
     return {
       push,
       reset() { state = 'search'; win = []; buf = []; base = null; },
-      setMode(x) { mode = x; }, setStrict(x) { strict = x; },
+      setMode(x) { mode = x; }, setStrict(x) { strict = x; }, setRef(x) { ref = x || null; },
       get state() { return state; },
       get stats() { return stats; },
       timeScale: ts,
