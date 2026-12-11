@@ -139,9 +139,10 @@
     // checks that don't depend on catching an exact frame are kept.
     const SPARSE_OK = { headBack: 1, headDrop: 1, sway: 1, hangBack: 1, halfLong: 1 };
     const kept = sparse ? errs.filter(id => SPARSE_OK[id]) : errs;
+    const maybe = sparse ? errs.filter(id => !SPARSE_OK[id]) : [];
     const r = n => Math.round(n * 100) / 100;
     return {
-      mode, errs: kept, sparse, fps: Math.round(fps),
+      mode, errs: kept, maybe, sparse, fps: Math.round(fps),
       idx: { top, p2a, imp, p3 },
       poses: [top, p2a, imp, p3].map(i => m[i].f.lm.map(q => [Math.round(((q[0] * base.W - base.hip.x) * dir / S) * 1000) / 1000, Math.round(((q[1] * base.H - base.hip.y) / S) * 1000) / 1000])),
       times: { '1': T.t, '2a': A.t, '2b': B.t, '3': F.t },

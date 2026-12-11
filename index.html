@@ -77,6 +77,10 @@ button:disabled{opacity:.45}
 .verdict li{font:600 17px/1.3 "Chakra Petch",sans-serif;color:#ffb3c0;display:flex;gap:8px}
 .verdict li i{font-style:normal;color:#ff4766;min-width:3.2em}
 .verdict.mini ul{display:none}
+.verdict li.maybe{color:#ffd98a}.verdict li.maybe i{color:var(--warn)}
+.verdict.maybeOnly{border-color:var(--warn)}.verdict.maybeOnly b{color:var(--warn)}
+.dots span.maybe{border-color:var(--warn);color:#fff;background:rgba(255,197,61,.3)}
+.faultlist li.maybe{border-color:var(--warn)}
 .verdict.mini{padding:10px 14px}.verdict.mini span,.verdict.mini small{display:none}.verdict.mini b{font-size:18px}
 @keyframes rise{from{transform:translateY(12px);opacity:0}}
 .quick{display:flex;gap:8px}.quick button{flex:1;background:rgba(4,14,9,.85);border-color:rgba(70,227,255,.3);color:#e9f5ee;min-height:46px;font-size:15px}
@@ -331,6 +335,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
   <div><label>Camera picture</label><div class="seg" id="segQ"><button data-q="0">Sharp</button><button data-q="1">Fast</button></div><p class="hint">Fast uses a smaller picture so tracking keeps up on a busy or warm phone. It switches on by itself if tracking drops below 15 fps.</p></div>
   <div><label>Model swing</label><p class="hint" style="margin:0 0 8px" id="modelFrom"></p><div class="row"><button id="bModelReset">Go back to my range swing</button></div></div>
   <button id="bClear">Start a new session</button>
+  <p class="hint" style="text-align:center">App version: 11 Dec 2026, 6 pm. If this looks older, pull down to refresh.</p>
 </div></div>
 </div>
 
@@ -628,29 +633,32 @@ POS.forEach((p, i) => $('n' + p).onclick = () => { if (last) openViewer(last.vie
 
 function showResult(ev, src, quiet) {
   const res = ev.result, base = ev.base, W = src.W, H = src.H;
-  const byPos = { '1': [], '2a': [], '2b': [], '3': [] };
+  const byPos = { '1': [], '2a': [], '2b': [], '3': [] }, mbPos = { '1': [], '2a': [], '2b': [], '3': [] };
   res.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
+  const maybe = res.maybe || [];
+  maybe.forEach(id => mbPos[E.MSG[id].pos].push(id));
   const idxOf = { '1': res.idx.top, '2a': res.idx.p2a, '2b': res.idx.imp, '3': res.idx.p3 };
   POS.forEach(p => {
     const node = $('n' + p), cv = node.querySelector('canvas'), f = ev.frames[idxOf[p]];
     const item = src.ring.length ? nearest(src.ring, f.t) : null;
-    drawFrame(cv, item, f, base, byPos[p].map(id => E.PART[id]), POS_SHORT[p], W, H, POS.indexOf(p), res.mode);
-    node.className = 'node ' + (byPos[p].length ? 'bad' : 'ok');
-    $('dot' + p).className = byPos[p].length ? 'bad' : 'ok';
+    drawFrame(cv, item, f, base, byPos[p].concat(mbPos[p]).map(id => E.PART[id]), POS_SHORT[p], W, H, POS.indexOf(p), res.mode);
+    node.className = 'node ' + (byPos[p].length || mbPos[p].length ? 'bad' : 'ok');
+    $('dot' + p).className = byPos[p].length ? 'bad' : mbPos[p].length ? 'maybe' : 'ok';
   });
   const ok = !res.errs.length, first = res.errs[0];
-  const multi = res.errs.length > 1;
-  $('vT').textContent = ok ? 'Clean swing' : multi ? `${res.errs.length} faults` : `${POS_SHORT[E.MSG[first].pos]}: ${E.MSG[first].title}`;
+  const nF = res.errs.length, nM = maybe.length, multi = nF > 1 || nM > 0;
+  $('vT').textContent = ok && !nM ? 'Clean swing' : (nF > 1 || (nF && nM)) ? `${nF} fault${nF === 1 ? '' : 's'}${nM ? ` + ${nM} possible` : ''}` : nF ? `${POS_SHORT[E.MSG[first].pos]}: ${E.MSG[first].title}` : `${nM} possible fault${nM === 1 ? '' : 's'}`;
   $('vL').hidden = !multi;
-  $('vL').innerHTML = multi ? res.errs.map(id => `<li><i>${POS_SHORT[E.MSG[id].pos]}</i>${E.MSG[id].title}</li>`).join('') : '';
-  $('vP').textContent = (ok ? (res.sparse ? 'Top and finish on track.' : 'All four positions on track. Keep going.') : (multi ? 'Fix first: ' : '') + E.MSG[first].fix) + (res.sparse ? ` Only partly checked: tracking ran at ${res.fps} fps. See the Guide for getting more frames.` : '');
-  $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad'); $('verdict').hidden = false; $('dots').hidden = false; $('quick').hidden = false;
+  $('vL').innerHTML = multi ? res.errs.map(id => `<li><i>${POS_SHORT[E.MSG[id].pos]}</i>${E.MSG[id].title}</li>`).join('') + maybe.map(id => `<li class="maybe"><i>${POS_SHORT[E.MSG[id].pos]}?</i>Possibly: ${E.MSG[id].title}</li>`).join('') : '';
+  $('vP').textContent = (ok ? (nM ? 'Check these in the replay.' : res.sparse ? 'Top and finish on track.' : 'All four positions on track. Keep going.') : (multi ? 'Fix first: ' : '') + E.MSG[first].fix) + (res.sparse ? ` Only partly checked: tracking ran at ${res.fps} fps. See the Guide for getting more frames.` : '');
+  $('verdict').className = 'verdict ' + (ok ? (nM ? 'maybeOnly' : 'ok') : 'bad'); $('verdict').hidden = false; $('dots').hidden = false; $('quick').hidden = false;
   $('verdict').style.animation = 'none'; void $('verdict').offsetWidth; $('verdict').style.animation = '';
   clearTimeout(showResult.mini); if (running === 'live') showResult.mini = setTimeout(() => $('verdict').classList.add('mini'), 7000);
   const when = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
   $('lastWhen').textContent = when;
   const sparseNote = res.sparse ? `<li class="good" style="border-color:var(--warn)"><b>Only partly checked</b><span>Tracking ran at ${res.fps} frames a second, too slow to catch the exact top, impact and finish. Head, hips and weight were still checked.</span></li>` : '';
-  $('lastFaults').innerHTML = sparseNote + (ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
+  const maybeLis = maybe.map(id => `<li class="maybe"><b>Possibly ${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>Tracking was too slow to be sure, so check it in the replay. ${E.MSG[id].fix}</span></li>`).join('');
+  $('lastFaults').innerHTML = sparseNote + maybeLis + (ok && maybeLis ? '' : ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
   if (!quiet) { beep(ok); const clips = coachClips(res); setTimeout(() => playClips(clips), 350); }
   if (!quiet && replayOn && running === 'live') setTimeout(() => replay(true), 250);
@@ -658,7 +666,7 @@ function showResult(ev, src, quiet) {
   if (last && last.keep && last.ev) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
   const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
   const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
-  last = { ev, W, H, keep, byPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
+  last = { ev, W, H, keep, byPos, mbPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
   $('bReplay2').disabled = false; $('bShareLast').disabled = false;
   $('bModel').hidden = !(ok && res.mode === 'full' && !res.sparse);
   if (!$('v-review').classList.contains('on')) $('badge').hidden = false;
@@ -731,8 +739,9 @@ function openViewer(v, start) {
   el.querySelectorAll('.sh')[1].onclick = () => shareSwing(v);
   el.querySelector('.rp').onclick = async () => {
     const items = await Promise.all(v.clip.map(async c => ({ t: c.t, img: await createImageBitmap(c.blob) })));
-    const byPos = { '1': [], '2a': [], '2b': [], '3': [] }; v.errs.forEach(id => byPos[E.MSG[id].pos].push(id));
-    openPlayer({ frames: v.rec.frames, base: v.rec.base, W: v.rec.W, H: v.rec.H, byPos, idxOf: v.rec.idxOf, mode: v.mode, timeScale: v.rec.timeScale, items }, v.title + (v.when ? ' · ' + v.when : ''), () => items.forEach(x => x.img.close && x.img.close()));
+    const byPos = { '1': [], '2a': [], '2b': [], '3': [] }, mbPos = { '1': [], '2a': [], '2b': [], '3': [] };
+    v.errs.forEach(id => byPos[E.MSG[id].pos].push(id)); (v.maybe || []).forEach(id => mbPos[E.MSG[id].pos].push(id));
+    openPlayer({ frames: v.rec.frames, base: v.rec.base, W: v.rec.W, H: v.rec.H, byPos, mbPos, idxOf: v.rec.idxOf, mode: v.mode, timeScale: v.rec.timeScale, items }, v.title + (v.when ? ' · ' + v.when : ''), () => items.forEach(x => x.img.close && x.img.close()));
   };
   document.body.appendChild(el);
   requestAnimationFrame(() => track.scrollLeft = track.clientWidth * (start || 0));
@@ -748,12 +757,13 @@ const wait = ms => new Promise(r => { const t0 = performance.now(); const tick =
 async function playSwing(canvas, data, quick, label) {
   const ctx = canvas.getContext('2d'), { frames, base, W, H, byPos, idxOf, items } = data;
   const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
-  const badPos = POS.filter(p => byPos[p].length).slice(0, 3);
+  const mb = data.mbPos || { '1': [], '2a': [], '2b': [], '3': [] };
+  const badPos = POS.filter(p => byPos[p].length || mb[p].length).slice(0, 3);
   const stops = quick ? (badPos.length ? badPos : ['2b']).map(p => idxOf[p]) : [];
   const d = sizeCanvas(canvas), pts = [];
   for (let i = 0; i < frames.length && !replayAbort; i++) {
     const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
-    const p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
+    const p = posAt[i], parts = p ? byPos[p].concat(mb[p]).map(id => E.PART[id]) : [];
     const item = items.length ? nearest(items, f.t) : null;
     const m = fit(W, H, canvas.width, canvas.height);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -765,11 +775,11 @@ async function playSwing(canvas, data, quick, label) {
     drawPose(ctx, f.lm, W, H, m, { parts, scale: d });
     tag(ctx, 12 * d, 110 * d, label || (quick ? 'INSTANT REPLAY' : 'SLOW-MO'), '#46e3ff', d);
     if (stopHere) {
-      const bad = byPos[p];
-      const msg = bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : (quick ? 'Clean through impact' : 'Good');
-      tag(ctx, 12 * d, 140 * d, `${POS_SHORT[p]} · ${msg}`, bad.length ? '#ff4766' : '#3ee07f', d * 1.6);
+      const bad = byPos[p], mbp = mb[p];
+      const msg = bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : mbp.length ? 'Possibly: ' + mbp.map(id => E.MSG[id].title).join(' + ') : (quick ? 'Clean through impact' : 'Good');
+      tag(ctx, 12 * d, 140 * d, `${POS_SHORT[p]} · ${msg}`, bad.length ? '#ff4766' : mbp.length ? '#ffc53d' : '#3ee07f', d * 1.6);
       if (data.mode === 'full' && model) tag(ctx, 12 * d, 140 * d + 46 * d, 'GREEN = your model swing', '#3ee07f', d);
-      await wait(quick ? (bad.length ? 1900 : 900) : 1500);
+      await wait(quick ? (bad.length || mbp.length ? 1900 : 900) : 1500);
       if (quick && i === stops[stops.length - 1]) break;
     } else if (quick) {
       const dt = i + 1 < frames.length ? (frames[i + 1].t - f.t) / (data.timeScale || 1) : 0.03;
@@ -781,6 +791,7 @@ async function playSwing(canvas, data, quick, label) {
 // ---------- replay player: play/pause, scrub, step, jump between positions, speed ----------
 function openPlayer(data, title, onClose) {
   const { frames, base, W, H, byPos, idxOf, items } = data, ts = data.timeScale || 1;
+  const mb = data.mbPos || { '1': [], '2a': [], '2b': [], '3': [] };
   const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
   const el = document.createElement('div'); el.className = 'player'; el.setAttribute('role', 'dialog');
   el.innerHTML = `<header><b></b><button class="round" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#e9f5ee" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -792,10 +803,10 @@ function openPlayer(data, title, onClose) {
     </div>`;
   el.querySelector('header b').textContent = title;
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), slider = el.querySelector('input[type=range]'), ppb = el.querySelector('.pp'), stopBox = el.querySelector('.popts input');
-  el.querySelector('.marks').innerHTML = POS.map(p => `<span class="${byPos[p].length ? 'bad' : ''}" style="left:${(idxOf[p] / Math.max(1, frames.length - 1) * 100).toFixed(1)}%">${POS_SHORT[p]}</span>`).join('');
+  el.querySelector('.marks').innerHTML = POS.map(p => `<span class="${byPos[p].length || mb[p].length ? 'bad' : ''}" style="left:${(idxOf[p] / Math.max(1, frames.length - 1) * 100).toFixed(1)}%">${POS_SHORT[p]}</span>`).join('');
   let i = 0, playing = false, speed = 0.5, clock = 0, lastNow = 0, holdUntil = 0, raf = 0;
   function draw() {
-    const d = sizeCanvas(cv), m = fit(W, H, cv.width, cv.height), f = frames[i], p = posAt[i], parts = p ? byPos[p].map(id => E.PART[id]) : [];
+    const d = sizeCanvas(cv), m = fit(W, H, cv.width, cv.height), f = frames[i], p = posAt[i], parts = p ? byPos[p].concat(mb[p]).map(id => E.PART[id]) : [];
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     const item = items.length ? nearest(items, f.t) : null;
     if (item) { try { ctx.drawImage(item.img, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
@@ -804,8 +815,8 @@ function openPlayer(data, title, onClose) {
     drawTrail(ctx, frames.slice(Math.max(0, i - 40), i + 1).map(x => x.hand), m, d);
     drawPose(ctx, f.lm, W, H, m, { parts, scale: d });
     if (p) {
-      const bad = byPos[p];
-      tag(ctx, 12 * d, 12 * d, `${POS_SHORT[p]} · ${bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : 'Good'}`, bad.length ? '#ff4766' : '#3ee07f', d * 1.5);
+      const bad = byPos[p], mbp = mb[p];
+      tag(ctx, 12 * d, 12 * d, `${POS_SHORT[p]} · ${bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : mbp.length ? 'Possibly: ' + mbp.map(id => E.MSG[id].title).join(' + ') : 'Good'}`, bad.length ? '#ff4766' : mbp.length ? '#ffc53d' : '#3ee07f', d * 1.5);
       if (bad.length) tag(ctx, 12 * d, 50 * d, E.MSG[bad[0]].fix.length > 60 ? E.MSG[bad[0]].fix.slice(0, 58) + '…' : E.MSG[bad[0]].fix, '#ffb3c0', d * 0.95);
       if (data.mode === 'full' && model) tag(ctx, 12 * d, cv.height - 34 * d, 'GREEN = your model swing', '#3ee07f', d * 0.95);
     }
@@ -818,7 +829,7 @@ function openPlayer(data, title, onClose) {
     if (now < holdUntil) { lastNow = now; raf = requestAnimationFrame(tick); return; }
     clock += (now - lastNow) / 1000 * speed * ts; lastNow = now;
     let j = i; while (j + 1 < frames.length && frames[j + 1].t <= clock) { j++; if (stopBox.checked && posAt[j]) break; }
-    if (j !== i) { i = j; draw(); if (stopBox.checked && posAt[i]) { holdUntil = now + (byPos[posAt[i]].length ? 1600 : 900); clock = frames[i].t; } }
+    if (j !== i) { i = j; draw(); if (stopBox.checked && posAt[i]) { holdUntil = now + (byPos[posAt[i]].length || mb[posAt[i]].length ? 1600 : 900); clock = frames[i].t; } }
     if (i >= frames.length - 1) { setPlaying(false); return; }
     raf = requestAnimationFrame(tick);
   }
@@ -838,7 +849,7 @@ function openPlayer(data, title, onClose) {
   el.querySelector('.round').onclick = close;
   document.addEventListener('keydown', key); window.addEventListener('resize', draw);
   document.body.appendChild(el);
-  const first = POS.find(p => byPos[p].length);
+  const first = POS.find(p => byPos[p].length || mb[p].length);
   requestAnimationFrame(() => { i = first ? idxOf[first] : 0; draw(); if (!first) setPlaying(true); });
   return el;
 }
@@ -846,7 +857,7 @@ function openLastPlayer() {
   if (!last || !last.ev || replaying) return;
   replaying = true;
   const { ev, W, H, keep, byPos, idxOf } = last;
-  openPlayer({ frames: ev.frames, base: ev.base, W, H, byPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, 'Last swing', () => { replaying = false; afterReplay.splice(0).forEach(fn => fn()); });
+  openPlayer({ frames: ev.frames, base: ev.base, W, H, byPos, mbPos: last.mbPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, 'Last swing', () => { replaying = false; afterReplay.splice(0).forEach(fn => fn()); });
 }
 async function replay(quick) {
   quick = quick === true;
@@ -855,7 +866,7 @@ async function replay(quick) {
   replaying = true; replayAbort = false; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
   const { ev, W, H, keep, byPos, idxOf } = last;
   try {
-    await playSwing(ov, { frames: ev.frames, base: ev.base, W, H, byPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, quick);
+    await playSwing(ov, { frames: ev.frames, base: ev.base, W, H, byPos, mbPos: last.mbPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, quick);
   } finally {
     octx.clearRect(0, 0, ov.width, ov.height);
     replaying = false; replayAbort = false; $('bReplay').textContent = 'Replay';
@@ -1153,7 +1164,7 @@ async function logSwing(res, ev, keep, W, H, idxOf) {
   const thumbs = await Promise.all(POS.map(p => toBlob($('n' + p).querySelector('canvas'))));
   const extra = ev && keep && keep.length ? await makeClip(ev, keep, W, H, idxOf) : { clip: [], rec: null };
   const ts = Date.now();
-  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, metrics: res.metrics, poses: res.poses, thumbs, clip: extra.clip, rec: extra.rec, synced: false }));
+  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, maybe: res.maybe || [], metrics: res.metrics, poses: res.poses, thumbs, clip: extra.clip, rec: extra.rec, synced: false }));
   logDay = dayKey(ts);
   sync();
   refreshLog();
@@ -1238,7 +1249,7 @@ async function renderDay() {
   $('dList').querySelectorAll('.lsw').forEach(b => b.onclick = () => {
     const r = rowsCache[+b.dataset.i], imgs = (r.thumbs || []).map(t => { const u = t ? URL.createObjectURL(t) : ''; if (u) urls.push(u); return u; });
     const when = new Date(r.ts).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    openViewer({ errs: r.errs, imgs, title: `Swing #${n - +b.dataset.i}`, when, rec: r.rec, clip: r.clip, mode: r.mode }, r.errs.length ? POS.indexOf(E.MSG[r.errs[0]].pos) : 0);
+    openViewer({ errs: r.errs, imgs, title: `Swing #${n - +b.dataset.i}`, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe }, r.errs.length ? POS.indexOf(E.MSG[r.errs[0]].pos) : 0);
   });
   $('dMore').hidden = n <= shown; $('dDel').hidden = !n; $('dConfirm').hidden = true;
 }
@@ -1274,7 +1285,7 @@ async function renderFaults() {
   $('fList').querySelectorAll('.lsw').forEach(b => b.onclick = () => {
     const r = fRows[+b.dataset.i], imgs = (r.thumbs || []).map(t => { const u = t ? URL.createObjectURL(t) : ''; if (u) urls.push(u); return u; });
     const when = new Date(r.ts).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    openViewer({ errs: r.errs, imgs, title: fSel === 'perfect' ? 'Perfect swing' : E.MSG[fSel].title, when, rec: r.rec, clip: r.clip, mode: r.mode }, fSel === 'perfect' ? 0 : pi);
+    openViewer({ errs: r.errs, imgs, title: fSel === 'perfect' ? 'Perfect swing' : E.MSG[fSel].title, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe }, fSel === 'perfect' ? 0 : pi);
   });
   $('fMore').hidden = fRows.length <= fShown;
 }
