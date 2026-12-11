@@ -36,6 +36,7 @@
     shortTop:  { pos: '1',  title: 'Backswing too short',       fix: 'Turn further, until the club is parallel at the top.' },
     halfLong:  { pos: '1',  title: 'Too long for a half swing', fix: 'Stop with your hands at shoulder height.' },
     halfShort: { pos: '1',  title: 'Half swing too short',      fix: 'Take your hands back to shoulder height.' },
+    noDrop:    { pos: '2a', title: 'Didn\u2019t sit down into the shift', fix: 'Shift forward and down: let your hips drop slightly as they move toward the target.' },
     noShift:   { pos: '2a', title: 'Hips didn’t shift forward', fix: 'Start down by moving your hips and front knee toward the target before you turn.' },
     lunge:     { pos: '2a', title: 'Head lunged forward',       fix: 'Let the hips shift, but keep your head still.' },
     flip:      { pos: '2b', title: 'Hands behind at impact',    fix: 'Don’t scoop. Drive the hands forward so they lead the clubhead.' },
@@ -63,6 +64,7 @@
         a: (f.hand.x - ox - base.hand.x) * dir / S,
         h: (base.sh.y - (f.hand.y - oy)) / S,
         hipDx: (f.hip.x - ox - base.hip.x) * dir / S,
+        hipDy: (f.hip.y - oy - base.hip.y) / S,
         noseDx: (f.nose.x - ox - base.nose.x) * dir / S,
         noseDy: (f.nose.y - oy - base.nose.y) / S,
         hipOverLead: f.la ? (f.hip.x - f.la.x) * dir / S : null,
@@ -95,6 +97,9 @@
     // without one (half swings), fixed limits are used.
     const R = mode === 'full' && ref ? ref : null, tol = x => x * k;
     const shift = A.hipDx - T.hipDx;
+    // forward AND down: how far the hips lower from the top to the start of the downswing (positive = down)
+    const near = m.slice(Math.max(top + 1, p2a - 1), p2a + 1);
+    const drop = (near.length ? near.reduce((a, x) => a + x.hipDy, 0) / near.length : A.hipDy) - T.hipDy;
     const arm = angle(B.f.ls, B.f.le, B.f.lw);
     const finW = F.hipOverLead != null && base.la ? F.hipOverLead - (base.hip.x - base.la.x) * dir / S : F.hipDx;
     const fail = {};
@@ -104,6 +109,7 @@
       fail.sway = T.hipDx < R.topSway - tol(0.18);
       fail.shortTop = T.h < R.topH - tol(0.25);
       fail.noShift = shift < R.shift - tol(0.2);
+      if (R.drop != null) fail.noDrop = drop < R.drop - tol(0.05);
       fail.lunge = A.noseDx > R.lunge + tol(0.25);
       fail.flip = B.a < R.impHands - tol(0.2);
       fail.weightBack = B.hipDx < R.impHips - tol(0.2);
@@ -131,6 +137,7 @@
       fail.shortFin = mode === 'half' && F.a < 0.7 / k;
     }
     const errs = Object.keys(MSG).filter(id => fail[id]);
+    const checked = Object.keys(MSG).filter(id => typeof fail[id] === 'boolean' && (mode === 'full' ? !/^half|shortFin/.test(id) : !/^shortTop|noTurn|noFinish|noDrop/.test(id)));
 
     // Too few frames through the downswing means impact may have been missed: don't guess at 2A/2B.
     const span = (m[m.length - 1].t - m[0].t) / ts, fps = span > 0 ? (m.length - 1) / span : 0;
@@ -146,7 +153,8 @@
       idx: { top, p2a, imp, p3 },
       poses: [top, p2a, imp, p3].map(i => m[i].f.lm.map(q => [Math.round(((q[0] * base.W - base.hip.x) * dir / S) * 1000) / 1000, Math.round(((q[1] * base.H - base.hip.y) / S) * 1000) / 1000])),
       times: { '1': T.t, '2a': A.t, '2b': B.t, '3': F.t },
-      metrics: { topHead: r(T.noseDx), topDrop: r(T.noseDy), topSway: r(T.hipDx), topH: r(T.h), shift: r(shift), lunge: r(A.noseDx), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a), finH: r(F.h) }
+      checked,
+      metrics: { drop: r(drop), topHead: r(T.noseDx), topDrop: r(T.noseDy), topSway: r(T.hipDx), topH: r(T.h), shift: r(shift), lunge: r(A.noseDx), impHands: r(B.a), impHips: r(B.hipDx), impRise: r(-B.noseDy), arm: Math.round(arm), finHips: r(finW), finTurn: r(F.swR), finA: r(F.a), finH: r(F.h) }
     };
   }
 
@@ -225,7 +233,7 @@
         const h = (base.sh.y - f.hand.y) / base.S;
         minA = Math.min(minA, a); maxH = Math.max(maxH, h);
         if (!tThrough && minA < -0.5 && a > 0.3) tThrough = t;
-        if (!tThrough && t - swingStart > 4 * ts) { state = 'search'; buf = []; stats.aborts++; return { type: 'abort' }; }
+        if (!tThrough && (t - swingStart > 4 * ts || (t - swingStart > 1.1 * ts && maxH < -0.9))) { state = 'ready'; buf = []; win = []; stats.aborts++; return { type: 'abort' }; }
         if (tThrough) {
           const prev = buf[buf.length - 2];
           const sp = prev ? Math.hypot(f.hand.x - prev.hand.x, f.hand.y - prev.hand.y) / base.S / Math.max(1e-3, t - prev.t) * ts : 9;
@@ -262,7 +270,11 @@
   }
 
   // Which body part to light up for each fault
-  const PART = { headBack: 'head', headDrop: 'head', lunge: 'head', rise: 'head', sway: 'hips', noShift: 'hips', weightBack: 'hips', hangBack: 'hips', flip: 'hands', bentArm: 'leadArm', shortTop: 'arms', halfLong: 'arms', halfShort: 'arms', shortFin: 'arms', noFinish: 'arms', noTurn: 'shoulders' };
-  const api = { createEngine, analyze, MSG, POS_NAME, PART, speech, feat };
+  // What a position looks like when it's right, for the "what you did right" list
+  const GOOD = { headBack: 'Head stayed still', headDrop: 'Stayed tall at the top', sway: 'Hips turned, no slide', shortTop: 'Full turn, club to parallel', halfLong: 'Hands stopped at shoulder height', halfShort: 'Hands back to shoulder height',
+    noDrop: 'Sat down into the shift', noShift: 'Hips shifted forward first', lunge: 'Head stayed back', flip: 'Hands ahead at impact', weightBack: 'Weight forward at impact', rise: 'Stayed down through impact', bentArm: 'Lead arm extended',
+    hangBack: 'Weight onto the front foot', noTurn: 'Turned to face the target', noFinish: 'Full follow-through', shortFin: 'Followed through to shoulder height' };
+  const PART = { noDrop: 'hips', headBack: 'head', headDrop: 'head', lunge: 'head', rise: 'head', sway: 'hips', noShift: 'hips', weightBack: 'hips', hangBack: 'hips', flip: 'hands', bentArm: 'leadArm', shortTop: 'arms', halfLong: 'arms', halfShort: 'arms', shortFin: 'arms', noFinish: 'arms', noTurn: 'shoulders' };
+  const api = { createEngine, analyze, MSG, POS_NAME, PART, GOOD, speech, feat };
   if (typeof module !== 'undefined') module.exports = api; else root.GolfEngine = api;
 })(this);

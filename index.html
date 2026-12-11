@@ -116,6 +116,8 @@ button:disabled{opacity:.45}
       <button class="verdict" id="verdict" hidden aria-live="polite"><b id="vT"></b><ul id="vL" hidden></ul><span id="vP"></span><small>Tap to see the frames</small></button>
       <div class="quick" id="quick" hidden><button id="bReplay">Replay</button><button id="bReview">See frames</button></div>
     </div>
+    <div class="revp" id="revPanel" hidden></div>
+    <div class="revs" id="revSum" hidden role="dialog" aria-label="Swing review"></div>
     <div class="start" id="start">
       <div class="hero"><svg viewBox="0 0 320 200" aria-label="Phone upright on the ground about three metres in front of you, whole body and feet in the picture">
         <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#174a31"/></linearGradient><marker id="a" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#ffc53d"/></marker></defs>
@@ -300,11 +302,11 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .player header b{flex:1;font:700 18px "Chakra Petch",sans-serif}
 .player .pv{flex:1;position:relative;min-height:0}.player .pv canvas{position:absolute;inset:0;width:100%;height:100%}
 .player .pc{padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:#06110c}
-.scrub{position:relative;height:34px}
+.scrub{position:relative;height:34px;margin-top:4px}
 .scrub input{position:absolute;inset:0;width:100%;margin:0;accent-color:var(--track);height:34px}
-.marks{position:absolute;left:0;right:0;top:-18px;height:16px;pointer-events:none}
-.marks span{position:absolute;transform:translateX(-50%);font:700 11px "Chakra Petch",sans-serif;color:var(--good)}
-.marks span.bad{color:var(--bad)}
+.marks{position:absolute;left:0;right:0;top:-4px;height:6px;pointer-events:none}
+.marks span{position:absolute;transform:translateX(-50%);width:4px;height:8px;border-radius:2px;background:var(--good)}
+.marks span.bad{background:var(--bad)}
 .pbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .pbtns button{min-height:52px;padding:0;background:#12271d;color:#e9f5ee;font-size:20px}
 .pbtns button.pp{background:var(--good);color:#04140b;font-size:22px}
@@ -312,6 +314,27 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 .popts .seg{flex:1}.popts .seg button{min-height:38px;font-size:14px}
 .popts label{display:flex;gap:8px;align-items:center;font-size:14px;color:#cfe3d8;min-height:38px}
 .popts input{width:20px;height:20px;accent-color:var(--good)}
+.revp{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;pointer-events:none;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start}
+.revp .rh{font:700 15px "Chakra Petch",sans-serif;background:rgba(4,14,9,.85);border:1px solid rgba(70,227,255,.4);border-radius:999px;padding:6px 12px;color:var(--track)}
+.revp .rc{background:rgba(4,14,9,.9);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-width:100%}
+.revp .rc b{display:block;font:700 20px "Chakra Petch",sans-serif;margin-bottom:4px}
+.ck{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.ck li{display:flex;gap:8px;font-size:16px;line-height:1.3}
+.ck li i{font-style:normal;font-weight:700;width:1.1em;flex:none}
+.ck .g{color:#bff5d4}.ck .g i{color:var(--good)}.ck .x{color:#ffc2cc}.ck .x i{color:var(--bad)}.ck .q{color:#ffe2a3}.ck .q i{color:var(--warn)}
+.ck li small{display:block;color:#cfe3d8;font-size:13px}
+.revs{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;max-height:calc(100% - 116px - env(safe-area-inset-top));overflow:auto;background:rgba(4,14,9,.95);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;animation:rise .25s ease-out}
+.revs h3{margin:0;font:700 21px "Chakra Petch",sans-serif}.revs h3.ok{color:var(--good)}.revs h3.bad{color:var(--bad)}.revs h3.maybe{color:var(--warn)}
+.revs h4{margin:0 0 4px;font:600 12px Inter,sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.revs .ck li{font-size:15px}
+.revs .row{margin-top:0}.revs .row button{min-height:46px;font-size:15px}
+.revs .tiny{margin:0}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.strip button{padding:0;min-height:0;height:96px;border:2px solid var(--good);border-radius:8px;overflow:hidden;background:#000;position:relative}
+.revs .strip button{height:clamp(110px,24vh,170px)}
+.strip button.bad{border-color:var(--bad)}.strip button.maybe{border-color:var(--warn)}.strip button[aria-current=true]{outline:3px solid var(--track);outline-offset:1px}
+.strip img,.strip canvas{width:100%;height:100%;object-fit:cover;display:block}
+.strip span{position:absolute;left:0;right:0;bottom:0;font:700 11px/18px "Chakra Petch",sans-serif;background:rgba(4,14,9,.85);text-align:center;color:#e9f5ee}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;background:#12271d;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 16px;font-size:14px;max-width:90vw}
 </style>
 
@@ -324,7 +347,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 <div class="sheet" id="settings" hidden><div role="dialog" aria-label="Settings">
   <h2>Settings <button id="sClose">Done</button></h2>
   <div><label>How strict</label><div class="seg" id="segK"><button data-k="1.3">Easy</button><button data-k="1">Normal</button><button data-k="0.8">Strict</button></div><p class="hint">Easy only calls clear faults. Strict calls small ones too.</p></div>
-  <div><label>Instant replay after each swing</label><div class="seg" id="segR"><button data-r="1">On</button><button data-r="0">Off</button></div><p class="hint">Replays the swing and freezes on your mistake for a couple of seconds, then goes back to live.</p></div>
+  <div><label>After each swing</label><div class="seg" id="segR"><button data-r="review">Slow-mo review</button><button data-r="quick">Quick replay</button><button data-r="off">Off</button></div><p class="hint">Slow-mo review plays the swing at about a third of the speed, stops at each position to show what you did right and wrong, then shows all four frames. It closes by itself when you set up for the next one. Half swings always use the quick replay so you can keep going.</p></div>
   <div><label>Spoken feedback</label><div class="seg" id="segV"><button data-v="1">On</button><button data-v="0">Off</button></div><div class="row" style="margin-top:8px"><button id="bTestVoice">Test the voice</button></div><p class="hint">If you can't hear it, turn the volume up. The voice plays even with the silent switch on.</p></div>
   <div><label>Camera</label><div class="seg" id="segC"><button data-c="environment">Back</button><button data-c="user">Front (selfie)</button></div><p class="hint">The front camera lets you watch the screen while you swing.</p></div>
   <div id="syncBox"><label>Sync your log to your laptop</label>
@@ -335,7 +358,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
   <div><label>Camera picture</label><div class="seg" id="segQ"><button data-q="0">Sharp</button><button data-q="1">Fast</button></div><p class="hint">Fast uses a smaller picture so tracking keeps up on a busy or warm phone. It switches on by itself if tracking drops below 15 fps.</p></div>
   <div><label>Model swing</label><p class="hint" style="margin:0 0 8px" id="modelFrom"></p><div class="row"><button id="bModelReset">Go back to my range swing</button></div></div>
   <button id="bClear">Start a new session</button>
-  <p class="hint" style="text-align:center">App version: 11 Dec 2026, 6 pm. If this looks older, pull down to refresh.</p>
+  <p class="hint" style="text-align:center">App version: 11 Dec 2026, 9 pm. If this looks older, pull down to refresh.</p>
 </div></div>
 </div>
 
@@ -354,22 +377,23 @@ let framed = true; try { framed = window.self !== window.top; } catch (e) {}
 const inClaude = framed && location.hostname !== 'lucajayasekera09-ui.github.io';
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-let mode = 'full', strict = 1, voiceOn = true, facing = 'environment', replayOn = true;
+let mode = 'full', strict = 1, voiceOn = true, facing = 'environment', after = 'review';
 let landmarker = null, landmarkerFull = null, running = null, stream = null;
-const BUILTIN_MODEL = {"metrics":{"topHead":-0.165,"topDrop":-0.025,"topSway":-0.11,"topH":0.81,"shift":0.39,"lunge":0.085,"impHands":0.205,"impHips":0.4,"impRise":-0.34,"arm":171,"finHips":0.765,"finTurn":0.095,"finA":0.625,"finH":0.61},"poses":[[[-0.194,-1.429],[-0.102,-1.513],[-0.064,-1.507],[-0.028,-1.502],[-0.197,-1.551],[-0.226,-1.566],[-0.253,-1.58],[0.049,-1.499],[-0.241,-1.605],[-0.12,-1.353],[-0.246,-1.398],[0.132,-1.037],[-0.356,-1.266],[-0.602,-1.196],[-0.777,-1.507],[-0.865,-1.846],[-0.865,-1.982],[-0.873,-2.018],[-0.819,-2.136],[-0.758,-2.063],[-0.732,-2.139],[-0.766,-1.994],[-0.736,-2.08],[0.066,0.292],[-0.451,0.252],[0.377,1.285],[-0.591,1.254],[0.489,2.236],[-0.667,2.208],[0.389,2.391],[-0.6,2.328],[0.821,2.573],[-0.792,2.58]],[[-0.011,-1.268],[0.067,-1.358],[0.107,-1.355],[0.149,-1.353],[-0.032,-1.38],[-0.058,-1.391],[-0.083,-1.402],[0.23,-1.35],[-0.094,-1.432],[0.066,-1.187],[-0.051,-1.222],[0.472,-0.857],[-0.296,-1.12],[-0.384,-0.489],[-0.585,-0.555],[-1.09,-0.703],[0.029,-0.547],[-1.271,-0.74],[0.181,-0.542],[-1.238,-0.837],[0.194,-0.606],[-1.181,-0.823],[0.154,-0.599],[0.4,0.371],[-0.175,0.329],[0.666,1.333],[-0.529,1.307],[0.439,2.265],[-0.708,2.247],[0.321,2.422],[-0.657,2.381],[0.776,2.641],[-0.855,2.666]],[[0.121,-0.991],[0.178,-1.105],[0.215,-1.122],[0.25,-1.143],[0.068,-1.102],[0.027,-1.114],[-0.014,-1.129],[0.302,-1.228],[-0.087,-1.196],[0.185,-0.954],[0.057,-0.942],[0.61,-0.934],[-0.35,-0.803],[0.467,-0.119],[-0.192,-0.014],[0.249,0.577],[-0.017,0.632],[0.198,0.793],[-0.009,0.871],[0.115,0.794],[0.045,0.857],[0.129,0.704],[0.038,0.785],[0.516,0.243],[-0.011,0.294],[0.644,1.285],[-0.269,1.295],[0.428,2.276],[-0.856,2.281],[0.306,2.453],[-0.918,2.395],[0.753,2.646],[-0.982,2.709]],[[0.482,-1.496],[0.441,-1.591],[0.437,-1.598],[0.432,-1.609],[0.416,-1.576],[0.392,-1.571],[0.366,-1.567],[0.29,-1.589],[0.223,-1.536],[0.459,-1.406],[0.427,-1.391],[0.047,-1.215],[-0.031,-1.096],[0.271,-1.492],[0.604,-1.09],[0.2,-1.595],[0.393,-1.443],[0.192,-1.622],[0.331,-1.588],[0.186,-1.578],[0.261,-1.574],[0.219,-1.557],[0.267,-1.543],[0.411,0.263],[0.301,0.347],[0.37,1.417],[0.405,1.426],[0.147,2.445],[-0.386,2.329],[0.072,2.636],[-0.561,2.342],[0.601,2.78],[-0.531,2.923]]],"from":"your range swing (9 Dec)"};
+const BUILTIN_MODEL = {"metrics":{"drop":0.05,"topHead":-0.165,"topDrop":-0.025,"topSway":-0.11,"topH":0.81,"shift":0.39,"lunge":0.085,"impHands":0.205,"impHips":0.4,"impRise":-0.34,"arm":171,"finHips":0.765,"finTurn":0.095,"finA":0.625,"finH":0.61},"poses":[[[-0.194,-1.429],[-0.102,-1.513],[-0.064,-1.507],[-0.028,-1.502],[-0.197,-1.551],[-0.226,-1.566],[-0.253,-1.58],[0.049,-1.499],[-0.241,-1.605],[-0.12,-1.353],[-0.246,-1.398],[0.132,-1.037],[-0.356,-1.266],[-0.602,-1.196],[-0.777,-1.507],[-0.865,-1.846],[-0.865,-1.982],[-0.873,-2.018],[-0.819,-2.136],[-0.758,-2.063],[-0.732,-2.139],[-0.766,-1.994],[-0.736,-2.08],[0.066,0.292],[-0.451,0.252],[0.377,1.285],[-0.591,1.254],[0.489,2.236],[-0.667,2.208],[0.389,2.391],[-0.6,2.328],[0.821,2.573],[-0.792,2.58]],[[-0.011,-1.268],[0.067,-1.358],[0.107,-1.355],[0.149,-1.353],[-0.032,-1.38],[-0.058,-1.391],[-0.083,-1.402],[0.23,-1.35],[-0.094,-1.432],[0.066,-1.187],[-0.051,-1.222],[0.472,-0.857],[-0.296,-1.12],[-0.384,-0.489],[-0.585,-0.555],[-1.09,-0.703],[0.029,-0.547],[-1.271,-0.74],[0.181,-0.542],[-1.238,-0.837],[0.194,-0.606],[-1.181,-0.823],[0.154,-0.599],[0.4,0.371],[-0.175,0.329],[0.666,1.333],[-0.529,1.307],[0.439,2.265],[-0.708,2.247],[0.321,2.422],[-0.657,2.381],[0.776,2.641],[-0.855,2.666]],[[0.121,-0.991],[0.178,-1.105],[0.215,-1.122],[0.25,-1.143],[0.068,-1.102],[0.027,-1.114],[-0.014,-1.129],[0.302,-1.228],[-0.087,-1.196],[0.185,-0.954],[0.057,-0.942],[0.61,-0.934],[-0.35,-0.803],[0.467,-0.119],[-0.192,-0.014],[0.249,0.577],[-0.017,0.632],[0.198,0.793],[-0.009,0.871],[0.115,0.794],[0.045,0.857],[0.129,0.704],[0.038,0.785],[0.516,0.243],[-0.011,0.294],[0.644,1.285],[-0.269,1.295],[0.428,2.276],[-0.856,2.281],[0.306,2.453],[-0.918,2.395],[0.753,2.646],[-0.982,2.709]],[[0.482,-1.496],[0.441,-1.591],[0.437,-1.598],[0.432,-1.609],[0.416,-1.576],[0.392,-1.571],[0.366,-1.567],[0.29,-1.589],[0.223,-1.536],[0.459,-1.406],[0.427,-1.391],[0.047,-1.215],[-0.031,-1.096],[0.271,-1.492],[0.604,-1.09],[0.2,-1.595],[0.393,-1.443],[0.192,-1.622],[0.331,-1.588],[0.186,-1.578],[0.261,-1.574],[0.219,-1.557],[0.267,-1.543],[0.411,0.263],[0.301,0.347],[0.37,1.417],[0.405,1.426],[0.147,2.445],[-0.386,2.329],[0.072,2.636],[-0.561,2.342],[0.601,2.78],[-0.531,2.923]]],"from":"your range swing (9 Dec)"};
 let model = BUILTIN_MODEL;
 try { const m = JSON.parse(localStorage.getItem('swingcoach.model') || 'null'); if (m && m.metrics && m.poses) model = m; } catch (e) {}
 const engine = E.createEngine({ mode, strict, ref: model.metrics });
-let ring = [], trail = [], last = null, session = [], replaying = false, tts = null, afterReplay = [];
+let ring = [], trail = [], last = null, session = [], replaying = false, reviewing = false, tts = null, afterReplay = [];
 
-try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; if (s.replay === false) replayOn = false; } catch (e) {}
-const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing, replay: replayOn })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; if (['review', 'quick', 'off'].includes(s.after)) after = s.after; else if (s.replay === false) after = 'off'; } catch (e) {}
+const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing, after })); } catch (e) {} };
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
 // ---------- tabs ----------
 function tab(name) {
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
+  if (name !== 'practise' && reviewing) replayAbort = true; // leaving the camera ends the slow-mo review, so the swing saves straight away
   if (name === 'review') { $('badge').hidden = true; refreshLog(); sync(); }
   window.scrollTo(0, 0);
 }
@@ -380,14 +404,14 @@ function setMode(m) { mode = m; engine.setMode(m); document.querySelectorAll('[d
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function paintSettings() {
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.q === '1') === lite));
-  document.querySelectorAll('#segR button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.r === '1') === replayOn));
+  document.querySelectorAll('#segR button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === after));
   document.querySelectorAll('#segK button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === strict));
   document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === voiceOn));
   document.querySelectorAll('#segC button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === facing));
 }
 document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); save(); paintSettings(); });
 document.querySelectorAll('#segQ button').forEach(b => b.onclick = () => { const was = lite; lite = b.dataset.q === '1'; try { localStorage.setItem('swingcoach.lite', lite ? '1' : '0'); } catch (e) {} paintSettings(); if (running === 'live' && was !== lite) switchCamera(); });
-document.querySelectorAll('#segR button').forEach(b => b.onclick = () => { replayOn = b.dataset.r === '1'; save(); paintSettings(); });
+document.querySelectorAll('#segR button').forEach(b => b.onclick = () => { after = b.dataset.r; save(); paintSettings(); });
 document.querySelectorAll('#segV button').forEach(b => b.onclick = () => { voiceOn = b.dataset.v === '1'; save(); paintSettings(); });
 document.querySelectorAll('#segC button').forEach(b => b.onclick = () => { const was = facing; facing = b.dataset.c; save(); paintSettings(); paintFlip(); if (running === 'live' && was !== facing) switchCamera(); });
 $('bTestVoice').onclick = () => { const was = voiceOn; voiceOn = true; unlockVoice(); setTimeout(() => { playClips(['test', 'pos_1', 't_headBack', 'f_headBack']); voiceOn = was; }, 150); };
@@ -417,7 +441,7 @@ const CLIP_TEXT = id => {
   if (k === 'pos') return pos[v];
   if (k === 't') return E.MSG[v].title + '.'; if (k === 'f') return E.MSG[v].fix; if (k === 'a') return E.MSG[v].title + ' again.';
   if (k === 'row') return W[v] + ' in a row.'; if (k === 'clean') return `That's ${W[v]} clean in a row.`; if (k === 'faults') return `${W[v]} faults.`;
-  return { good: 'Good swing.', topfin: 'Top and finish look good.', slow: 'The camera was too slow to check impact.', test: 'Voice is working.', ready: 'Locked in.' }[id] || '';
+  return { good: 'Good swing.', topfin: 'Top and finish look good.', slow: 'The camera was too slow to check impact.', test: 'Voice is working.', ready: 'Locked in.', review: 'Here is your swing.', nextup: 'Set up for your next swing when you are ready.' }[id] || '';
 };
 function playClips(ids) {
   if (!voiceOn || !ids.length) return;
@@ -475,7 +499,7 @@ async function loadModel(which) {
 // ---------- drawing ----------
 const ov = $('ov'), octx = ov.getContext('2d');
 function fit(W, H, cw, ch) { const s = Math.min(cw / W, ch / H); return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 }; }
-function sizeCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (w && h && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; } return d; }
+function sizeCanvas(c, cap) { const r = c.getBoundingClientRect(), d = Math.min(cap || 2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (w && h && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; } return d; }
 
 function drawPose(ctx, lm, W, H, m, opt) {
   opt = opt || {};
@@ -489,7 +513,7 @@ function drawPose(ctx, lm, W, H, m, opt) {
     if (!vis(a) || !vis(b)) continue;
     const isBad = bad.has(a + '-' + b);
     ctx.strokeStyle = opt.model ? 'rgba(62,224,127,.95)' : opt.ghost ? 'rgba(233,245,238,.35)' : isBad ? '#ff4766' : '#46e3ff';
-    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = opt.ghost ? 0 : isBad ? 16 : 10;
+    if (!opt.fast) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = opt.ghost ? 0 : isBad ? 16 : 10; }
     ctx.lineWidth = isBad ? lw * 1.7 : lw;
     ctx.setLineDash(opt.ghost ? [5, 5] : []);
     const [x1, y1] = P(a), [x2, y2] = P(b); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -499,7 +523,7 @@ function drawPose(ctx, lm, W, H, m, opt) {
   const [hx, hy] = P(0), sw = Math.abs(lm[11][0] - lm[12][0]) * W * m.s, r = Math.max(10, sw * 0.42);
   const headBad = hot.includes('head');
   ctx.strokeStyle = opt.model ? 'rgba(62,224,127,.95)' : opt.ghost ? 'rgba(233,245,238,.35)' : headBad ? '#ff4766' : '#46e3ff';
-  ctx.lineWidth = headBad ? lw * 1.4 : lw * 0.8; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = headBad ? 18 : 6;
+  ctx.lineWidth = headBad ? lw * 1.4 : lw * 0.8; if (!opt.fast) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = headBad ? 18 : 6; }
   if (opt.ghost) ctx.setLineDash([5, 5]);
   ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
   return { P, r };
@@ -525,14 +549,14 @@ function drawGuides(ctx, base, W, H, m, live, scale) {
   ctx.fillText('TARGET', tx, ay + 16 * sc);
   ctx.restore();
 }
-function drawTrail(ctx, pts, m, scale) {
+function drawTrail(ctx, pts, m, scale, fast) {
   if (pts.length < 2) return;
   const sc = scale || 1;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let i = 1; i < pts.length; i++) {
     const a = i / pts.length;
     ctx.strokeStyle = `rgba(255,197,61,${0.15 + 0.85 * a})`; ctx.lineWidth = (2 + 4 * a) * sc;
-    ctx.shadowColor = '#ffc53d'; ctx.shadowBlur = 8 * a;
+    if (!fast) { ctx.shadowColor = '#ffc53d'; ctx.shadowBlur = 8 * a; }
     ctx.beginPath(); ctx.moveTo(m.ox + pts[i - 1].x * m.s, m.oy + pts[i - 1].y * m.s); ctx.lineTo(m.ox + pts[i].x * m.s, m.oy + pts[i].y * m.s); ctx.stroke();
   }
   ctx.restore();
@@ -551,15 +575,22 @@ function tag(ctx, x, y, text, color, sc) {
 }
 
 // ---------- snapshots for freeze frames and replay ----------
+// Frames of the camera picture kept for replays. A frame held by a replay, the last swing or a
+// pending save has hold > 0 and is only closed once every holder has let it go.
+let snapBusy = false;
 async function snap(src, t) {
+  if (snapBusy) return; snapBusy = true;
   try {
-    const W = src.videoWidth, H = src.videoHeight, w = 270, h = Math.round(270 * H / W);
+    const W = src.videoWidth, H = src.videoHeight, w = 240, h = Math.round(240 * H / W);
     const bmp = await createImageBitmap(src, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' });
-    ring.push({ t, bmp });
-    while (ring.length && ring[0].t < t - 7) { const r = ring.shift(); if (!r.keep) r.bmp.close(); }
+    ring.push({ t, bmp, hold: 0 });
+    while (ring.length && ring[0].t < t - 7) { const r = ring.shift(); if (!r.hold) r.bmp.close(); }
   } catch (e) {}
+  snapBusy = false;
 }
-function clearRing() { ring.forEach(r => { if (!r.keep) r.bmp.close(); }); ring.length = 0; trail = []; }
+function clearRing() { ring.forEach(r => { if (!r.hold) r.bmp.close(); }); ring.length = 0; trail = []; }
+const holdItems = arr => arr.forEach(r => r.hold = (r.hold || 0) + 1);
+const releaseItems = arr => arr.forEach(r => { r.hold = (r.hold || 1) - 1; if (r.hold <= 0 && !ring.includes(r)) { try { r.bmp.close(); } catch (e) {} } });
 const nearest = (arr, t) => arr.reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b, arr[0]);
 
 // Your model swing at position i, placed on top of this swing (lined up on the hips at address)
@@ -660,17 +691,29 @@ function showResult(ev, src, quiet) {
   const maybeLis = maybe.map(id => `<li class="maybe"><b>Possibly ${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>Tracking was too slow to be sure, so check it in the replay. ${E.MSG[id].fix}</span></li>`).join('');
   $('lastFaults').innerHTML = sparseNote + maybeLis + (ok && maybeLis ? '' : ok ? '<li class="good"><b>Clean swing</b><span>All four positions on track.</span></li>' : res.errs.map(id => `<li><b>${POS_SHORT[E.MSG[id].pos]}: ${E.MSG[id].title}</b><span>${E.MSG[id].fix}</span></li>`).join(''));
   session.push({ ok, errs: res.errs, mode: res.mode, t: Date.now() });
+  const live = !quiet && running === 'live';
+  const doReview = live && after === 'review' && res.mode === 'full', doQuick = live && !doReview && after !== 'off';
+  if (doReview) { reviewing = true; replaying = true; } // tracking pauses straight away until the review is over
   if (!quiet) { beep(ok); const clips = coachClips(res); setTimeout(() => playClips(clips), 350); }
-  if (!quiet && replayOn && running === 'live') setTimeout(() => replay(true), 250);
   renderSession();
-  if (last && last.keep && last.ev) { const old = last.keep; const free = () => old.forEach(r => { r.keep = typeof r.keep === 'number' ? r.keep - 1 : false; if (!r.keep && !ring.includes(r)) r.bmp.close(); }); if (replaying) afterReplay.push(free); else free(); }
-  const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
-  const keep = src.ring.filter(r => r.t >= t0 - 0.05 && r.t <= t1 + 0.05); keep.forEach(r => r.keep = true);
-  last = { ev, W, H, keep, byPos, mbPos, idxOf, view: { errs: res.errs, imgs: POS.map(p => $('n' + p).querySelector('canvas')), title: 'Last swing', when } };
+  if (last && last.keep) releaseItems(last.keep);
+  // keep the camera frames from a little before the swing to a little after it
+  const ts = ev.timeScale || 1, t0 = ev.frames[0].t - 0.6 * ts, t1 = ev.frames[ev.frames.length - 1].t + 0.6 * ts;
+  const keep = src.ring.filter(r => r.t >= t0 && r.t <= t1); holdItems(keep);
+  const goodPos = { '1': [], '2a': [], '2b': [], '3': [] };
+  (res.checked || []).filter(id => !res.errs.includes(id) && !maybe.includes(id) && E.GOOD[id]).forEach(id => goodPos[E.MSG[id].pos].push(id));
+  // copies of the four frames, so a later swing redrawing the rail can't change them
+  const snaps = POS.map(p => { const c = $('n' + p).querySelector('canvas'), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); return k; });
+  last = { ev, W, H, keep, byPos, mbPos, goodPos, idxOf, maybe, view: { errs: res.errs, maybe, imgs: snaps, title: 'Last swing', when } };
   $('bReplay2').disabled = false; $('bShareLast').disabled = false;
   $('bModel').hidden = !(ok && res.mode === 'full' && !res.sparse);
   if (!$('v-review').classList.contains('on')) $('badge').hidden = false;
-  logSwing(res, ev, keep, W, H, idxOf);
+  // saving the swing (encoding the clip) waits until the replay is over, so it never slows the replay down
+  holdItems(keep);
+  const job = () => logSwing(res, ev, keep, W, H, idxOf, snaps).catch(() => {}).finally(() => releaseItems(keep));
+  if (doReview || doQuick || replaying) afterReplay.push(job); else setTimeout(job, 0);
+  if (doReview) { closeSummary(); setTimeout(reviewSwing, 300); }
+  else if (doQuick) setTimeout(() => replay(true), 250);
 }
 $('verdict').onclick = () => { if (last) tab('review'); };
 $('bReview').onclick = () => tab('review');
@@ -739,107 +782,231 @@ function openViewer(v, start) {
   el.querySelectorAll('.sh')[1].onclick = () => shareSwing(v);
   el.querySelector('.rp').onclick = async () => {
     const items = await Promise.all(v.clip.map(async c => ({ t: c.t, img: await createImageBitmap(c.blob) })));
-    const byPos = { '1': [], '2a': [], '2b': [], '3': [] }, mbPos = { '1': [], '2a': [], '2b': [], '3': [] };
-    v.errs.forEach(id => byPos[E.MSG[id].pos].push(id)); (v.maybe || []).forEach(id => mbPos[E.MSG[id].pos].push(id));
-    openPlayer({ frames: v.rec.frames, base: v.rec.base, W: v.rec.W, H: v.rec.H, byPos, mbPos, idxOf: v.rec.idxOf, mode: v.mode, timeScale: v.rec.timeScale, items }, v.title + (v.when ? ' · ' + v.when : ''), () => items.forEach(x => x.img.close && x.img.close()));
+    const byPos = emptyPos(), mbPos = emptyPos(), goodPos = emptyPos();
+    v.errs.forEach(id => byPos[E.MSG[id].pos].push(id)); (v.maybe || []).forEach(id => mbPos[E.MSG[id].pos].push(id)); (v.good || []).forEach(id => E.MSG[id] && goodPos[E.MSG[id].pos].push(id));
+    openPlayer({ frames: v.rec.frames, base: v.rec.base, W: v.rec.W, H: v.rec.H, byPos, mbPos, goodPos, idxOf: v.rec.idxOf, mode: v.mode, timeScale: v.rec.timeScale, items, imgs: v.imgs, errs: v.errs, maybe: v.maybe || [] }, v.title + (v.when ? ' · ' + v.when : ''), () => items.forEach(x => x.img.close && x.img.close()));
   };
   document.body.appendChild(el);
   requestAnimationFrame(() => track.scrollLeft = track.clientWidth * (start || 0));
 }
 
-// ---------- slow-mo replay on the stage ----------
-// quick = the instant replay after each swing: plays the swing at about half speed, then
-// freezes on the position you got wrong (or impact if it was clean) and goes back to live.
+// ---------- replays ----------
 let replayAbort = false;
-const wait = ms => new Promise(r => { const t0 = performance.now(); const tick = () => (replayAbort || performance.now() - t0 >= ms) ? r() : setTimeout(tick, 40); tick(); });
-// Plays a swing on a canvas. data: { frames, base, W, H, byPos, idxOf, mode, timeScale, items:[{t, img}] }
-// quick = instant replay: half speed, then a freeze on every position you got wrong (or impact if clean).
-async function playSwing(canvas, data, quick, label) {
-  const ctx = canvas.getContext('2d'), { frames, base, W, H, byPos, idxOf, items } = data;
-  const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
-  const mb = data.mbPos || { '1': [], '2a': [], '2b': [], '3': [] };
-  const badPos = POS.filter(p => byPos[p].length || mb[p].length).slice(0, 3);
-  const stops = quick ? (badPos.length ? badPos : ['2b']).map(p => idxOf[p]) : [];
-  const d = sizeCanvas(canvas), pts = [];
-  for (let i = 0; i < frames.length && !replayAbort; i++) {
-    const f = frames[i]; pts.push(f.hand); if (pts.length > 40) pts.shift();
-    const p = posAt[i], parts = p ? byPos[p].concat(mb[p]).map(id => E.PART[id]) : [];
-    const item = items.length ? nearest(items, f.t) : null;
-    const m = fit(W, H, canvas.width, canvas.height);
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (item) { try { ctx.drawImage(item.img, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
-    const stopHere = p && (quick ? stops.includes(i) : true);
-    if (stopHere) drawModel(ctx, base, POS.indexOf(p), W, H, m, d, data.mode);
-    drawGuides(ctx, base, W, H, m, null, d);
-    drawTrail(ctx, pts, m, d);
-    drawPose(ctx, f.lm, W, H, m, { parts, scale: d });
-    tag(ctx, 12 * d, 110 * d, label || (quick ? 'INSTANT REPLAY' : 'SLOW-MO'), '#46e3ff', d);
-    if (stopHere) {
-      const bad = byPos[p], mbp = mb[p];
-      const msg = bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : mbp.length ? 'Possibly: ' + mbp.map(id => E.MSG[id].title).join(' + ') : (quick ? 'Clean through impact' : 'Good');
-      tag(ctx, 12 * d, 140 * d, `${POS_SHORT[p]} · ${msg}`, bad.length ? '#ff4766' : mbp.length ? '#ffc53d' : '#3ee07f', d * 1.6);
-      if (data.mode === 'full' && model) tag(ctx, 12 * d, 140 * d + 46 * d, 'GREEN = your model swing', '#3ee07f', d);
-      await wait(quick ? (bad.length || mbp.length ? 1900 : 900) : 1500);
-      if (quick && i === stops[stops.length - 1]) break;
-    } else if (quick) {
-      const dt = i + 1 < frames.length ? (frames[i + 1].t - f.t) / (data.timeScale || 1) : 0.03;
-      await wait(Math.min(120, Math.max(20, dt * 2000)));
-    } else await wait(120);
-  }
-  if (!quick) await wait(500);
+const wait = ms => new Promise(r => { const t0 = performance.now(); const tick = () => (replayAbort || performance.now() - t0 >= ms) ? r() : setTimeout(tick, Math.min(40, Math.max(4, ms - (performance.now() - t0)))); tick(); });
+const emptyPos = () => ({ '1': [], '2a': [], '2b': [], '3': [] });
+// Everything a replay needs about the last swing
+function swingData(L) {
+  return { frames: L.ev.frames, base: L.ev.base, W: L.W, H: L.H, byPos: L.byPos, mbPos: L.mbPos, goodPos: L.goodPos, idxOf: L.idxOf, mode: L.ev.result.mode, timeScale: L.ev.timeScale || 1, items: L.keep.map(k => ({ t: k.t, img: k.bmp, src: k })), imgs: L.view.imgs, errs: L.view.errs, maybe: L.maybe || [] };
 }
-// ---------- replay player: play/pause, scrub, step, jump between positions, speed ----------
-function openPlayer(data, title, onClose) {
-  const { frames, base, W, H, byPos, idxOf, items } = data, ts = data.timeScale || 1;
-  const mb = data.mbPos || { '1': [], '2a': [], '2b': [], '3': [] };
-  const posAt = {}; POS.forEach(p => posAt[idxOf[p]] = p);
+// The full video of a swing: every saved camera frame, each matched with the tracked body when there is one
+// close enough in time, and the four positions pinned to the frame nearest to each.
+function timeline(data) {
+  const fr = data.frames, items = (data.items || []).slice().sort((a, b) => a.t - b.t), ts = data.timeScale || 1;
+  const dts = fr.slice(1).map((f, i) => f.t - fr[i].t).sort((a, b) => a - b), med = dts[dts.length >> 1] || 0.04;
+  const tol = Math.max(0.07 * ts, med * 1.5);
+  let tl;
+  if (items.length > 3) {
+    tl = items.map(it => ({ t: it.t, img: it.img, f: null, fi: -1 }));
+    let j = 0;
+    for (const x of tl) {
+      while (j + 1 < fr.length && Math.abs(fr[j + 1].t - x.t) <= Math.abs(fr[j].t - x.t)) j++;
+      if (Math.abs(fr[j].t - x.t) <= tol) { x.f = fr[j]; x.fi = j; }
+    }
+  } else tl = fr.map((f, i) => ({ t: f.t, img: items.length ? nearest(items, f.t).img : null, f, fi: i }));
+  const posAt = {}, posIdx = {};
+  POS.forEach(p => {
+    const fi = data.idxOf[p], ft = fr[fi].t; let best = 0;
+    tl.forEach((x, k) => { if (Math.abs(x.t - ft) < Math.abs(tl[best].t - ft)) best = k; });
+    while (posAt[best] && best + 1 < tl.length) best++; // two positions on one frame (slow tracking): use the next frame
+    tl[best].f = fr[fi]; tl[best].fi = fi; posAt[best] = p; posIdx[p] = best;
+  });
+  return { tl, posAt, posIdx };
+}
+// Draws one moment of the timeline. Returns the position shown there, if any.
+function drawMoment(ctx, cv, data, T, k, d, label) {
+  const { tl, posAt } = T, x = tl[k], { W, H, base } = data, m = fit(W, H, cv.width, cv.height), p = posAt[k];
+  const mb = data.mbPos || emptyPos(), parts = p ? data.byPos[p].concat(mb[p]).map(id => E.PART[id]) : [];
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (x.img) { try { ctx.drawImage(x.img, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
+  if (p) drawModel(ctx, base, POS.indexOf(p), W, H, m, d, data.mode);
+  drawGuides(ctx, base, W, H, m, null, d);
+  let fi = x.fi; for (let q = k; fi < 0 && q >= 0; q--) fi = tl[q].fi; // trail up to the latest tracked frame
+  if (fi >= 0) drawTrail(ctx, data.frames.slice(Math.max(0, fi - 40), fi + 1).map(f => f.hand), m, d, true);
+  if (x.f) drawPose(ctx, x.f.lm, W, H, m, { parts, scale: d, fast: !p });
+  if (label) tag(ctx, 12 * d, cv.height - 34 * d, label, '#46e3ff', d);
+  return p;
+}
+// The checklist for one position: what went right, what went wrong, and what might have
+function checkItems(data, p) {
+  const g = (data.goodPos || emptyPos())[p] || [], b = data.byPos[p] || [], q = (data.mbPos || emptyPos())[p] || [];
+  return b.map(id => ({ c: 'x', i: '✗', t: E.MSG[id].title, s: E.MSG[id].fix }))
+    .concat(q.map(id => ({ c: 'q', i: '?', t: 'Possibly: ' + E.MSG[id].title, s: 'Tracking was too slow to be sure.' })))
+    .concat(g.map(id => ({ c: 'g', i: '✓', t: E.GOOD[id] })));
+}
+const ckHtml = (items, withFix) => `<ul class="ck">${items.map(x => `<li class="${x.c}"><i>${x.i}</i><span>${x.t}${withFix && x.s ? `<small>${x.s}</small>` : ''}</span></li>`).join('')}</ul>`;
+const posState = (data, p) => data.byPos[p].length ? 'bad' : (data.mbPos || emptyPos())[p].length ? 'maybe' : 'ok';
+// A strip of the four position frames. onPick(i) when one is tapped.
+function frameStrip(data, onPick) {
+  const el = document.createElement('div'); el.className = 'strip';
+  POS.forEach((p, i) => {
+    const b = document.createElement('button'), src = data.imgs && data.imgs[i];
+    b.className = posState(data, p); b.setAttribute('aria-label', `${POS_SHORT[p]} ${POS_SUB[p]}`);
+    let media;
+    if (src instanceof HTMLCanvasElement) { media = document.createElement('canvas'); media.width = src.width; media.height = src.height; media.getContext('2d').drawImage(src, 0, 0); }
+    else { media = document.createElement('img'); media.alt = ''; if (src) media.src = src; }
+    const sp = document.createElement('span'); sp.textContent = `${POS_SHORT[p]} ${posState(data, p) === 'ok' ? '✓' : posState(data, p) === 'bad' ? '✗' : '?'}`;
+    b.append(media, sp); b.onclick = () => onPick(i); el.appendChild(b);
+  });
+  return el;
+}
+
+// ----- slow-mo review after each full swing: tracking pauses, the swing plays at about a third of
+// real speed and stops at each position with a checklist, then a summary with all four frames stays
+// up until you set up for the next swing.
+async function reviewSwing() {
+  if (!last || !last.ev) { reviewing = replaying = false; return; }
+  reviewing = replaying = true; replayAbort = false;
+  const data = swingData(last), T = timeline(data), items = data.items.map(x => x.src);
+  holdItems(items);
+  const panel = $('revPanel'), stage = $('stage');
+  closeSummary(); $('verdict').hidden = true; $('dots').hidden = true; $('quick').hidden = true;
+  status('Slow-mo review · tap to skip', 'swing');
+  const skip = () => { replayAbort = true; };
+  stage.addEventListener('click', skip);
+  panel.hidden = false;
+  const head = '<div class="rh">SLOW-MO REVIEW · tap to skip</div>';
+  panel.innerHTML = head;
+  try {
+    const d = sizeCanvas(ov, 1.25), speed = 0.3, ts = data.timeScale || 1;
+    for (let k = 0; k < T.tl.length && !replayAbort; k++) {
+      const p = drawMoment(octx, ov, data, T, k, d);
+      if (p) {
+        panel.innerHTML = head + `<div class="rc"><b>${POS_SHORT[p]} · ${POS_SUB[p]}</b>${ckHtml(checkItems(data, p))}</div>`;
+        await wait(data.byPos[p].length ? 2400 : data.mbPos[p].length ? 1900 : 1400);
+        panel.innerHTML = head;
+      } else {
+        const dt = k + 1 < T.tl.length ? (T.tl[k + 1].t - T.tl[k].t) / ts : 0.03;
+        await wait(Math.min(160, Math.max(16, dt / speed * 1000)));
+      }
+    }
+  } finally {
+    stage.removeEventListener('click', skip);
+    panel.hidden = true; panel.innerHTML = '';
+    octx.clearRect(0, 0, ov.width, ov.height);
+    releaseItems(items);
+    replayAbort = false; reviewing = replaying = false;
+    // back to tracking, from scratch: the next swing starts from a fresh address
+    engine.reset(); clearRing(); trail = [];
+    status('Set up for the next swing', 'live');
+    afterReplay.splice(0).forEach(fn => fn());
+    if (running === 'live') { showSummary(data); playClips(['nextup']); }
+  }
+}
+function closeSummary() { const el = $('revSum'); if (!el.hidden) { el.hidden = true; el.innerHTML = ''; if (last && last.ev && running === 'live') { $('verdict').hidden = false; $('verdict').classList.add('mini'); $('dots').hidden = false; $('quick').hidden = false; } } }
+function showSummary(data) {
+  const el = $('revSum'), nF = data.errs.length, nM = data.maybe.length;
+  const cls = nF ? 'bad' : nM ? 'maybe' : 'ok';
+  const title = nF ? `${nF} thing${nF > 1 ? 's' : ''} to fix` : nM ? `${nM} possible fault${nM > 1 ? 's' : ''}` : 'Clean swing';
+  const right = POS.flatMap(p => (data.goodPos[p] || []).map(id => ({ c: 'g', i: '✓', t: `${POS_SHORT[p]} · ${E.GOOD[id]}` })));
+  const wrong = POS.flatMap(p => data.byPos[p].map(id => ({ c: 'x', i: '✗', t: `${POS_SHORT[p]} · ${E.MSG[id].title}`, s: E.MSG[id].fix })).concat(data.mbPos[p].map(id => ({ c: 'q', i: '?', t: `${POS_SHORT[p]} · Possibly: ${E.MSG[id].title}`, s: 'Tracking was too slow to be sure. Check it in the full video.' }))));
+  el.innerHTML = `<h3 class="${cls}">${title}</h3><div class="sstrip"></div>` +
+    (wrong.length ? `<div><h4>What to fix</h4>${ckHtml(wrong, true)}</div>` : '') +
+    (right.length ? `<div><h4>What you did right</h4>${ckHtml(right)}</div>` : '') +
+    `<div class="row"><button data-a="again">Again</button><button data-a="video">Full video</button><button data-a="done">Done</button></div><p class="tiny">Tap a frame to open it in the full video. This closes by itself when you set up for your next swing.</p>`;
+  el.querySelector('.sstrip').replaceWith(frameStrip(data, i => { closeSummary(); openLastPlayer(POS[i]); }));
+  el.querySelector('[data-a=again]').onclick = () => { closeSummary(); reviewSwing(); };
+  el.querySelector('[data-a=video]').onclick = () => { closeSummary(); openLastPlayer(); };
+  el.querySelector('[data-a=done]').onclick = () => closeSummary();
+  el.hidden = false; el.scrollTop = 0;
+}
+
+// ----- quick instant replay (half swings, or when chosen in Settings): about half speed, then a
+// freeze on every position you got wrong (or impact if it was clean), then straight back to live.
+async function playSwing(canvas, data, quick) {
+  const ctx = canvas.getContext('2d'), T = timeline(data), d = sizeCanvas(canvas, 1.25);
+  const badPos = POS.filter(p => posState(data, p) !== 'ok').slice(0, 3);
+  const stops = (badPos.length ? badPos : ['2b']).map(p => T.posIdx[p]), lastStop = Math.max(...stops);
+  const start = Math.max(0, T.tl.findIndex(x => x.fi >= 0));
+  for (let k = start; k < T.tl.length && !replayAbort; k++) {
+    const p = drawMoment(ctx, canvas, data, T, k, d, 'INSTANT REPLAY');
+    if (p && stops.includes(k)) {
+      const bad = data.byPos[p], mbp = data.mbPos[p];
+      const msg = bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : mbp.length ? 'Possibly: ' + mbp.map(id => E.MSG[id].title).join(' + ') : 'Clean through impact';
+      tag(ctx, 12 * d, canvas.height - 96 * d, `${POS_SHORT[p]} · ${msg}`, bad.length ? '#ff4766' : mbp.length ? '#ffc53d' : '#3ee07f', d * 1.6);
+      await wait(bad.length || mbp.length ? 1900 : 900);
+      if (k >= lastStop) break;
+    } else {
+      const dt = k + 1 < T.tl.length ? (T.tl[k + 1].t - T.tl[k].t) / (data.timeScale || 1) : 0.03;
+      await wait(Math.min(120, Math.max(16, dt * 2000)));
+    }
+  }
+}
+async function replay(quick) {
+  if (!last || !last.ev || replaying) { afterReplay.splice(0).forEach(fn => fn()); return; }
+  replaying = true; replayAbort = false; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
+  const data = swingData(last), items = data.items.map(x => x.src); holdItems(items);
+  try { await playSwing(ov, data, quick !== false); }
+  finally {
+    octx.clearRect(0, 0, ov.width, ov.height); releaseItems(items);
+    replaying = false; replayAbort = false; $('bReplay').textContent = 'Replay';
+    afterReplay.splice(0).forEach(fn => fn());
+    if (!running) $('start').hidden = false;
+  }
+}
+
+// ---------- replay player: the full video with play/pause, scrub, step, the four positions and speed ----------
+function openPlayer(data, title, onClose, startPos) {
+  const { frames, W, H, byPos, idxOf } = data, ts = data.timeScale || 1;
+  data.mbPos = data.mbPos || emptyPos(); data.goodPos = data.goodPos || emptyPos();
+  const T = timeline(data), { tl, posAt, posIdx } = T, N = tl.length;
   const el = document.createElement('div'); el.className = 'player'; el.setAttribute('role', 'dialog');
   el.innerHTML = `<header><b></b><button class="round" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#e9f5ee" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="pv"><canvas></canvas></div>
     <div class="pc">
-      <div class="scrub"><div class="marks"></div><input type="range" min="0" max="${frames.length - 1}" value="0" step="1" aria-label="Position in the swing"></div>
-      <div class="pbtns"><button data-a="prevpos" aria-label="Previous position">⏮</button><button data-a="back" aria-label="Back one frame">◀</button><button class="pp" data-a="play" aria-label="Play">▶</button><button data-a="fwd" aria-label="Forward one frame">▶ </button><button data-a="nextpos" aria-label="Next position">⏭</button></div>
+      <div class="pstrip"></div>
+      <div class="scrub"><div class="marks"></div><input type="range" min="0" max="${N - 1}" value="0" step="1" aria-label="Position in the swing"></div>
+      <div class="pbtns"><button data-a="prevpos" aria-label="Previous position">⏮</button><button data-a="back" aria-label="Back one frame">◀</button><button class="pp" data-a="play" aria-label="Play">▶</button><button data-a="fwd" aria-label="Forward one frame">▶ </button><button data-a="nextpos" aria-label="Next position">⏭</button></div>
       <div class="popts"><div class="seg" role="group" aria-label="Speed"><button data-s="0.25">¼×</button><button data-s="0.5" aria-pressed="true">½×</button><button data-s="1">1×</button></div><label><input type="checkbox" checked> Stop at positions</label></div>
     </div>`;
   el.querySelector('header b').textContent = title;
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), slider = el.querySelector('input[type=range]'), ppb = el.querySelector('.pp'), stopBox = el.querySelector('.popts input');
-  el.querySelector('.marks').innerHTML = POS.map(p => `<span class="${byPos[p].length || mb[p].length ? 'bad' : ''}" style="left:${(idxOf[p] / Math.max(1, frames.length - 1) * 100).toFixed(1)}%">${POS_SHORT[p]}</span>`).join('');
+  const strip = frameStrip(data, i => go(posIdx[POS[i]]));
+  el.querySelector('.pstrip').replaceWith(strip);
+  el.querySelector('.marks').innerHTML = POS.map(p => `<span class="${posState(data, p) === 'ok' ? '' : 'bad'}" style="left:${(posIdx[p] / Math.max(1, N - 1) * 100).toFixed(1)}%" title="${POS_SHORT[p]}"></span>`).join('');
   let i = 0, playing = false, speed = 0.5, clock = 0, lastNow = 0, holdUntil = 0, raf = 0;
   function draw() {
-    const d = sizeCanvas(cv), m = fit(W, H, cv.width, cv.height), f = frames[i], p = posAt[i], parts = p ? byPos[p].concat(mb[p]).map(id => E.PART[id]) : [];
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
-    const item = items.length ? nearest(items, f.t) : null;
-    if (item) { try { ctx.drawImage(item.img, m.ox, m.oy, W * m.s, H * m.s); } catch (e) {} }
-    if (p) drawModel(ctx, base, POS.indexOf(p), W, H, m, d, data.mode);
-    drawGuides(ctx, base, W, H, m, null, d);
-    drawTrail(ctx, frames.slice(Math.max(0, i - 40), i + 1).map(x => x.hand), m, d);
-    drawPose(ctx, f.lm, W, H, m, { parts, scale: d });
+    const d = sizeCanvas(cv), p = drawMoment(ctx, cv, data, T, i, d);
     if (p) {
-      const bad = byPos[p], mbp = mb[p];
-      tag(ctx, 12 * d, 12 * d, `${POS_SHORT[p]} · ${bad.length ? bad.map(id => E.MSG[id].title).join(' + ') : mbp.length ? 'Possibly: ' + mbp.map(id => E.MSG[id].title).join(' + ') : 'Good'}`, bad.length ? '#ff4766' : mbp.length ? '#ffc53d' : '#3ee07f', d * 1.5);
-      if (bad.length) tag(ctx, 12 * d, 50 * d, E.MSG[bad[0]].fix.length > 60 ? E.MSG[bad[0]].fix.slice(0, 58) + '…' : E.MSG[bad[0]].fix, '#ffb3c0', d * 0.95);
-      if (data.mode === 'full' && model) tag(ctx, 12 * d, cv.height - 34 * d, 'GREEN = your model swing', '#3ee07f', d * 0.95);
+      // the checklist sits at the bottom of the picture (by the feet), so it never covers the head or hips
+      const items = checkItems(data, p).slice(0, 6), bad = byPos[p], lines = [];
+      lines.push([`${POS_SHORT[p]} · ${POS_SUB[p]}`, posState(data, p) === 'bad' ? '#ff4766' : posState(data, p) === 'maybe' ? '#ffc53d' : '#3ee07f', 1.3]);
+      items.forEach(x => lines.push([`${x.i} ${x.t}`, x.c === 'x' ? '#ff4766' : x.c === 'q' ? '#ffc53d' : '#3ee07f', 1]));
+      if (bad.length) { const fx = E.MSG[bad[0]].fix; lines.push([fx.length > 60 ? fx.slice(0, 58) + '…' : fx, '#ffb3c0', 0.95]); }
+      if (data.mode === 'full' && model) lines.push(['GREEN = your model swing', '#3ee07f', 0.9]);
+      let y = cv.height - 8 * d;
+      for (let n = lines.length - 1; n >= 0; n--) { const [t, c, sc] = lines[n]; y -= (22 * sc + 6) * d; tag(ctx, 12 * d, y, t, c, d * sc); }
     }
+    strip.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-current', posAt[i] === POS[n]));
     slider.value = i;
   }
-  function setPlaying(on) { playing = on; ppb.textContent = on ? '❚❚' : '▶'; ppb.setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (i >= frames.length - 1) i = 0; clock = frames[i].t; lastNow = performance.now(); holdUntil = 0; tick(); } else cancelAnimationFrame(raf); }
+  function setPlaying(on) { playing = on; ppb.textContent = on ? '❚❚' : '▶'; ppb.setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (i >= N - 1) i = 0; clock = tl[i].t; lastNow = performance.now(); holdUntil = 0; tick(); } else cancelAnimationFrame(raf); }
   function tick() {
     if (!playing) return;
     const now = performance.now();
     if (now < holdUntil) { lastNow = now; raf = requestAnimationFrame(tick); return; }
     clock += (now - lastNow) / 1000 * speed * ts; lastNow = now;
-    let j = i; while (j + 1 < frames.length && frames[j + 1].t <= clock) { j++; if (stopBox.checked && posAt[j]) break; }
-    if (j !== i) { i = j; draw(); if (stopBox.checked && posAt[i]) { holdUntil = now + (byPos[posAt[i]].length || mb[posAt[i]].length ? 1600 : 900); clock = frames[i].t; } }
-    if (i >= frames.length - 1) { setPlaying(false); return; }
+    let j = i; while (j + 1 < N && tl[j + 1].t <= clock) { j++; if (stopBox.checked && posAt[j]) break; }
+    if (j !== i) { i = j; draw(); if (stopBox.checked && posAt[i]) { holdUntil = now + (posState(data, posAt[i]) !== 'ok' ? 1800 : 1000); clock = tl[i].t; } }
+    if (i >= N - 1) { setPlaying(false); return; }
     raf = requestAnimationFrame(tick);
   }
-  const go = j => { setPlaying(false); i = Math.max(0, Math.min(frames.length - 1, j)); draw(); };
-  const posIdx = POS.map(p => idxOf[p]).sort((a, b) => a - b);
+  const go = j => { setPlaying(false); i = Math.max(0, Math.min(N - 1, j)); draw(); };
+  const marks = POS.map(p => posIdx[p]).sort((a, b) => a - b);
   const act = a => {
     if (a === 'play') setPlaying(!playing);
     if (a === 'back') go(i - 1); if (a === 'fwd') go(i + 1);
-    if (a === 'nextpos') go(posIdx.find(x => x > i) ?? frames.length - 1);
-    if (a === 'prevpos') go([...posIdx].reverse().find(x => x < i) ?? 0);
+    if (a === 'nextpos') go(marks.find(x => x > i) ?? N - 1);
+    if (a === 'prevpos') go([...marks].reverse().find(x => x < i) ?? 0);
   };
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
   slider.oninput = () => go(+slider.value);
@@ -849,32 +1016,19 @@ function openPlayer(data, title, onClose) {
   el.querySelector('.round').onclick = close;
   document.addEventListener('keydown', key); window.addEventListener('resize', draw);
   document.body.appendChild(el);
-  const first = POS.find(p => byPos[p].length || mb[p].length);
-  requestAnimationFrame(() => { i = first ? idxOf[first] : 0; draw(); if (!first) setPlaying(true); });
+  // opens on the position asked for, or the first one with a fault, or plays the whole swing if it was clean
+  const first = startPos || POS.find(p => posState(data, p) !== 'ok');
+  requestAnimationFrame(() => { i = first ? posIdx[first] : 0; draw(); if (!first) setPlaying(true); });
   return el;
 }
-function openLastPlayer() {
+function openLastPlayer(startPos) {
   if (!last || !last.ev) return;
-  // if the instant replay is still running, stop it and open the player once it has finished
-  if (replaying) { if (document.querySelector('.player')) return; replayAbort = true; return setTimeout(openLastPlayer, 120); }
+  if (document.querySelector('.player')) return;
+  // if a replay is still running, stop it and open the player once it has finished
+  if (replaying) { replayAbort = true; return setTimeout(() => openLastPlayer(startPos), 120); }
   replaying = true;
-  const { ev, W, H, keep, byPos, idxOf } = last;
-  openPlayer({ frames: ev.frames, base: ev.base, W, H, byPos, mbPos: last.mbPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, 'Last swing', () => { replaying = false; afterReplay.splice(0).forEach(fn => fn()); });
-}
-async function replay(quick) {
-  quick = quick === true;
-  if (!last || !last.ev || replaying) return;
-  if (!quick) tab('practise');
-  replaying = true; replayAbort = false; $('bReplay').textContent = 'Replaying…'; $('start').hidden = true;
-  const { ev, W, H, keep, byPos, idxOf } = last;
-  try {
-    await playSwing(ov, { frames: ev.frames, base: ev.base, W, H, byPos, mbPos: last.mbPos, idxOf, mode: ev.result.mode, timeScale: ev.timeScale, items: keep.map(k => ({ t: k.t, img: k.bmp })) }, quick);
-  } finally {
-    octx.clearRect(0, 0, ov.width, ov.height);
-    replaying = false; replayAbort = false; $('bReplay').textContent = 'Replay';
-    afterReplay.splice(0).forEach(fn => fn());
-    if (!running) $('start').hidden = false;
-  }
+  const data = swingData(last), items = data.items.map(x => x.src); holdItems(items);
+  openPlayer(data, 'Last swing', () => { releaseItems(items); replaying = false; afterReplay.splice(0).forEach(fn => fn()); }, startPos);
 }
 $('bReplay').onclick = () => openLastPlayer();
 $('bReplay2').onclick = () => openLastPlayer();
@@ -895,8 +1049,8 @@ function process(t, result, src) {
   const lm = result && result.landmarks && result.landmarks[0] ? result.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
   const ev = engine.push(t, lm, src.W, src.H);
   if (ev) {
-    if (ev.type === 'address') { status('Locked in: swing!', 'live'); beep(true); }
-    if (ev.type === 'start') status('Swing detected', 'swing');
+    if (ev.type === 'address') { status('Locked in: swing!', 'live'); beep(true); closeSummary(); }
+    if (ev.type === 'start') { status('Swing detected', 'swing'); closeSummary(); }
     if (ev.type === 'swing') { status('Ready for the next', 'live'); showResult(ev, src); }
     if (ev.type === 'abort') status('Settle at address', 'live');
     if (ev.type === 'lost') status('Step into the frame', '');
@@ -904,7 +1058,7 @@ function process(t, result, src) {
   // a real new backswing (hands up near shoulder height) cuts the instant replay short
   if (replaying && lm && engine.state === 'swing' && engine.base) { const f = E.feat(t, lm, src.W, src.H); if (f && (engine.base.sh.y - f.hand.y) / engine.base.S > -0.2) replayAbort = true; }
   if (replaying || !src.draw) return;
-  const d = sizeCanvas(ov), m = fit(src.W, src.H, ov.width, ov.height);
+  const d = sizeCanvas(ov, 1.25), m = fit(src.W, src.H, ov.width, ov.height);
   octx.clearRect(0, 0, ov.width, ov.height);
   const base = engine.base;
   if (lm) {
@@ -916,8 +1070,8 @@ function process(t, result, src) {
       live = { headOut: Math.abs((f.nose.x - ox - base.nose.x) / base.S) > 0.28 * strict };
     }
     if (engine.state !== 'search') drawGuides(octx, base, src.W, src.H, m, live, d);
-    drawTrail(octx, trail, m, d);
-    drawPose(octx, lm, src.W, src.H, m, { scale: d, parts: live && live.headOut ? ['head'] : [] });
+    drawTrail(octx, trail, m, d, true);
+    drawPose(octx, lm, src.W, src.H, m, { scale: d, fast: true, parts: live && live.headOut ? ['head'] : [] });
     if (engine.state === 'search') status(framing(lm, f) || (inAddress(f) ? 'Hold still…' : 'Take your address'), '');
   } else if (engine.state === 'search') status('Step into the frame', '');
 }
@@ -970,7 +1124,8 @@ async function startLive() {
   $('fps').hidden = false;
   const loop = () => {
     if (running !== 'live') return;
-    if (v.readyState >= 2 && v.currentTime !== lastT) {
+    if (reviewing) { lastT = v.currentTime; fpsN = 0; fpsT = performance.now(); }
+    else if (v.readyState >= 2 && v.currentTime !== lastT) {
       lastT = v.currentTime; frozen = 0; src.W = v.videoWidth; src.H = v.videoHeight;
       const now = performance.now();
       let r = null; try { r = landmarker.detectForVideo(v, now); } catch (e) {}
@@ -1023,7 +1178,7 @@ $('bFlip').onclick = () => {
   if (running === 'live') switchCamera(); else toast(facing === 'user' ? 'Front camera: you can watch the screen while you swing' : 'Back camera: better picture');
 };
 function stop() {
-  running = null; keepAwake(false); $('fps').hidden = true;
+  running = null; replayAbort = true; keepAwake(false); $('fps').hidden = true; closeSummary(); if (syncPending) { syncPending = false; sync(); }
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   const v = $('vid'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
   octx.clearRect(0, 0, ov.width, ov.height);
@@ -1060,8 +1215,8 @@ $('file').onchange = async () => {
   const handle = async (t, r) => {
     try {
       const bmp = await createImageBitmap(v, { resizeWidth: 180, resizeHeight: Math.round(180 * H / W), resizeQuality: 'low' });
-      ring.push({ t, bmp });
-      while (ring.length && ring[0].t < t - ringSecs) { const x = ring.shift(); if (!x.keep) x.bmp.close(); }
+      ring.push({ t, bmp, hold: 0 });
+      while (ring.length && ring[0].t < t - ringSecs) { const x = ring.shift(); if (!x.hold) x.bmp.close(); }
     } catch (e) {}
     const lm = r && r.landmarks && r.landmarks[0] ? r.landmarks[0].map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
     for (const run of runs) {
@@ -1070,15 +1225,15 @@ $('file').onchange = async () => {
       if (ev.type === 'start') run.started = true;
       if (ev.type === 'swing') {
         const t0 = ev.frames[0].t, t1 = ev.frames[ev.frames.length - 1].t;
-        ev.keep = ring.filter(x => x.t >= t0 - 0.05 && x.t <= t1 + 0.05); ev.keep.forEach(x => x.keep = (x.keep || 0) + 1);
+        ev.keep = ring.filter(x => x.t >= t0 - 0.6 * run.ts && x.t <= t1 + 0.6 * run.ts); holdItems(ev.keep);
         const tt = ev.result.times; ev.implied = Math.max(0.05, tt['2b'] - tt['1']) / 0.3;
         run.swings.push(ev);
       }
     }
     // live view while checking
-    const d = sizeCanvas(ov), m = fit(W, H, ov.width, ov.height);
+    const d = sizeCanvas(ov, 1.25), m = fit(W, H, ov.width, ov.height);
     octx.clearRect(0, 0, ov.width, ov.height);
-    if (lm) drawPose(octx, lm, W, H, m, { scale: d });
+    if (lm) drawPose(octx, lm, W, H, m, { scale: d, fast: true });
     status(`Checking… ${Math.round(t / (v.duration || 1) * 100)}%`, 'swing');
   };
   const tsBase = performance.now(); let okFrames = 0, badFrames = 0;
@@ -1095,10 +1250,10 @@ $('file').onchange = async () => {
   // pick the reading whose swings move at a realistic speed
   const score = run => run.swings.length ? run.swings.reduce((a, ev) => a + Math.abs(Math.log(ev.implied / run.ts)), 0) / run.swings.length : Infinity;
   const best = runs.filter(r => r.swings.length).sort((a, b) => score(a) - score(b))[0];
-  runs.forEach(run => { if (run !== best) run.swings.forEach(ev => ev.keep.forEach(x => { x.keep--; })); });
+  runs.forEach(run => { if (run !== best) run.swings.forEach(ev => releaseItems(ev.keep)); });
   const before = session.length;
-  if (best) best.swings.forEach(ev => showResult(ev, { W, H, ring: ev.keep }, true));
-  ring.forEach(x => { if (!x.keep) x.bmp.close(); }); ring.length = 0;
+  if (best) best.swings.forEach(ev => { showResult(ev, { W, H, ring: ev.keep }, true); releaseItems(ev.keep); });
+  ring.forEach(x => { if (!x.hold) x.bmp.close(); }); ring.length = 0;
   const sw = session.slice(before), found = sw.length, tally = {};
   sw.forEach(x => x.errs.forEach(e => tally[e] = (tally[e] || 0) + 1));
   const topE = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
@@ -1141,20 +1296,33 @@ let dbp = null;
 function db() {
   if (dbp) return dbp;
   dbp = new Promise((res, rej) => {
-    try { const rq = indexedDB.open('swingcoach', 1); rq.onupgradeneeded = () => { const st = rq.result.createObjectStore('swings', { keyPath: 'id', autoIncrement: true }); st.createIndex('day', 'day'); }; rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); } catch (e) { rej(e); }
+    try {
+      const rq = indexedDB.open('swingcoach', 2);
+      rq.onupgradeneeded = e => {
+        const st = e.oldVersion < 1 ? rq.result.createObjectStore('swings', { keyPath: 'id', autoIncrement: true }) : rq.transaction.objectStore('swings');
+        if (!st.indexNames.contains('day')) st.createIndex('day', 'day');
+        if (!st.indexNames.contains('ts')) st.createIndex('ts', 'ts');
+        if (!st.indexNames.contains('sync')) st.createIndex('sync', 'sync');
+        // version 1 logs: add the sync flag the new index looks up
+        if (e.oldVersion >= 1) st.openCursor().onsuccess = ev => { const c = ev.target.result; if (!c) return; const v = c.value; v.sync = v.synced ? 1 : 0; c.update(v); c.continue(); };
+      };
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    } catch (e) { rej(e); }
   }).catch(() => null);
   return dbp;
 }
 async function tx(mode, fn) { const d = await db(); if (!d) return null; return new Promise(res => { let out; try { const t = d.transaction('swings', mode); fn(t.objectStore('swings'), v => out = v); t.oncomplete = () => res(out); t.onerror = t.onabort = () => res(null); } catch (e) { res(null); } }); }
 const toBlob = c => new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.72));
 const r3 = n => Math.round(n * 1000) / 1000;
-// A small replayable clip of the swing: up to 45 frames at 180px, plus the tracked body for each frame.
+// A replayable clip of the swing: up to 60 frames at 220px from just before the swing to just after it,
+// always including the four position frames, plus the tracked body for each frame.
 async function makeClip(ev, keep, W, H, idxOf) {
   try {
-    const step = Math.max(1, Math.ceil(keep.length / 45)), pick = keep.filter((k, i) => i % step === 0);
-    const cw = 180, ch = Math.round(180 * H / W), c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+    const step = Math.max(1, Math.ceil(keep.length / 60)), want = new Set(POS.map(p => nearest(keep, ev.frames[idxOf[p]].t)));
+    const pick = keep.filter((k, i) => i % step === 0 || want.has(k));
+    const cw = 220, ch = Math.round(220 * H / W), c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
     const clip = [];
-    for (const k of pick) { try { x.drawImage(k.bmp, 0, 0, cw, ch); clip.push({ t: k.t, blob: await toBlob(c) }); } catch (e) {} }
+    for (const k of pick) { try { x.drawImage(k.bmp, 0, 0, cw, ch); clip.push({ t: k.t, blob: await toBlob(c) }); } catch (e) {} await new Promise(r => setTimeout(r, 0)); }
     const b = ev.base;
     const rec = { W, H, idxOf, timeScale: ev.timeScale || 1,
       base: { S: b.S, dir: b.dir, nose: b.nose, hip: b.hip, sh: b.sh, la: b.la, lm: b.lm.map(q => [r3(q[0]), r3(q[1]), r3(q[2])]) },
@@ -1162,14 +1330,22 @@ async function makeClip(ev, keep, W, H, idxOf) {
     return { clip, rec };
   } catch (e) { return { clip: [], rec: null }; }
 }
-async function logSwing(res, ev, keep, W, H, idxOf) {
-  const thumbs = await Promise.all(POS.map(p => toBlob($('n' + p).querySelector('canvas'))));
-  const extra = ev && keep && keep.length ? await makeClip(ev, keep, W, H, idxOf) : { clip: [], rec: null };
+let logCount = 0, syncPending = false;
+async function logSwing(res, ev, keep, W, H, idxOf, snaps) {
   const ts = Date.now();
-  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, maybe: res.maybe || [], metrics: res.metrics, poses: res.poses, thumbs, clip: extra.clip, rec: extra.rec, synced: false }));
+  const thumbs = await Promise.all((snaps || POS.map(p => $('n' + p).querySelector('canvas'))).map(toBlob));
+  const extra = ev && keep && keep.length ? await makeClip(ev, keep, W, H, idxOf) : { clip: [], rec: null };
+  const maybe = res.maybe || [], good = (res.checked || []).filter(id => !res.errs.includes(id) && !maybe.includes(id));
+  await tx('readwrite', st => st.add({ day: dayKey(ts), ts, mode: res.mode, errs: res.errs, maybe, good, metrics: res.metrics, poses: res.poses, thumbs, clip: extra.clip, rec: extra.rec, synced: false, sync: 0 }));
   logDay = dayKey(ts);
-  sync();
-  refreshLog();
+  // nothing heavy while the camera is running: the log redraws when you open Review, and sync waits until you stop
+  if (running === 'live') syncPending = true; else sync();
+  if ($('v-review').classList.contains('on')) refreshLog();
+  if (++logCount % 20 === 1) pruneClips();
+}
+// Keep replay clips for the latest 200 swings; older swings keep their four frames and faults.
+async function pruneClips() {
+  await tx('readwrite', st => { let n = 0; st.index('ts').openCursor(null, 'prev').onsuccess = e => { const c = e.target.result; if (!c) return; if (++n > 200 && c.value.clip && c.value.clip.length) { const v = c.value; v.clip = []; c.update(v); } c.continue(); }; });
 }
 async function allMeta() { return (await tx('readonly', (st, set) => { const out = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push({ day: c.value.day, ts: c.value.ts, ok: !c.value.errs.length, errs: c.value.errs }); c.continue(); } else set(out); }; })) || []; }
 async function dayRows(day) { return (await tx('readonly', (st, set) => { const rq = st.index('day').getAll(day); rq.onsuccess = () => set(rq.result); })) || []; }
@@ -1251,7 +1427,7 @@ async function renderDay() {
   $('dList').querySelectorAll('.lsw').forEach(b => b.onclick = () => {
     const r = rowsCache[+b.dataset.i], imgs = (r.thumbs || []).map(t => { const u = t ? URL.createObjectURL(t) : ''; if (u) urls.push(u); return u; });
     const when = new Date(r.ts).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    openViewer({ errs: r.errs, imgs, title: `Swing #${n - +b.dataset.i}`, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe }, r.errs.length ? POS.indexOf(E.MSG[r.errs[0]].pos) : 0);
+    openViewer({ errs: r.errs, imgs, title: `Swing #${n - +b.dataset.i}`, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe, good: r.good }, r.errs.length ? POS.indexOf(E.MSG[r.errs[0]].pos) : 0);
   });
   $('dMore').hidden = n <= shown; $('dDel').hidden = !n; $('dConfirm').hidden = true;
 }
@@ -1287,7 +1463,7 @@ async function renderFaults() {
   $('fList').querySelectorAll('.lsw').forEach(b => b.onclick = () => {
     const r = fRows[+b.dataset.i], imgs = (r.thumbs || []).map(t => { const u = t ? URL.createObjectURL(t) : ''; if (u) urls.push(u); return u; });
     const when = new Date(r.ts).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    openViewer({ errs: r.errs, imgs, title: fSel === 'perfect' ? 'Perfect swing' : E.MSG[fSel].title, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe }, fSel === 'perfect' ? 0 : pi);
+    openViewer({ errs: r.errs, imgs, title: fSel === 'perfect' ? 'Perfect swing' : E.MSG[fSel].title, when, rec: r.rec, clip: r.clip, mode: r.mode, maybe: r.maybe, good: r.good }, fSel === 'perfect' ? 0 : pi);
   });
   $('fMore').hidden = fRows.length <= fShown;
 }
@@ -1326,24 +1502,24 @@ async function sync() {
   syncing = true; syncState('Syncing…');
   try {
     const tree = await remoteTree(), remote = new Map(tree.map(x => [x.path, x.sha]));
-    const local = await allRows(), have = new Set(local.map(r => r.ts));
+    const local = (await tx('readonly', (st, set) => { const rq = st.index('sync').getAll(0); rq.onsuccess = () => set(rq.result); })) || [];
+    const have = new Set((await tx('readonly', (st, set) => { const out = []; st.index('ts').openKeyCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push(c.key); c.continue(); } else set(out); }; })) || []);
     let up = 0, down = 0;
     for (const r of local) {
-      if (r.synced && remote.has(remotePath(r))) continue;
       if (!remote.has(remotePath(r))) {
-        const body = { ts: r.ts, day: r.day, mode: r.mode, errs: r.errs, metrics: r.metrics, thumbs: await Promise.all((r.thumbs || []).map(t => t ? b64(t) : '')) };
+        const body = { ts: r.ts, day: r.day, mode: r.mode, errs: r.errs, maybe: r.maybe || [], good: r.good || [], metrics: r.metrics, thumbs: await Promise.all((r.thumbs || []).map(t => t ? b64(t) : '')) };
         const res = await gh('/contents/' + remotePath(r), { method: 'PUT', body: JSON.stringify({ message: `Swing ${new Date(r.ts).toLocaleString('en-AU')}`, content: utf8b64(JSON.stringify(body)) }) });
         if (!res.ok && res.status !== 422) throw new Error(res.status === 401 || res.status === 403 ? 'auth ' + res.status : 'net ' + res.status);
         up++;
       }
-      r.synced = true; await tx('readwrite', st => st.put(r));
+      r.synced = true; r.sync = 1; await tx('readwrite', st => st.put(r));
     }
     for (const x of tree) {
       const ts = +x.path.split('/').pop().replace('.json', '');
       if (have.has(ts)) continue;
       const res = await gh('/git/blobs/' + x.sha); if (!res.ok) continue;
       const d = JSON.parse(decodeURIComponent(escape(atob((await res.json()).content.replace(/\n/g, '')))));
-      await tx('readwrite', st => st.add({ day: d.day, ts: d.ts, mode: d.mode, errs: d.errs || [], metrics: d.metrics, thumbs: (d.thumbs || []).map(t => t ? unb64(t, 'image/jpeg') : null), synced: true }));
+      await tx('readwrite', st => st.add({ day: d.day, ts: d.ts, mode: d.mode, errs: d.errs || [], maybe: d.maybe || [], good: d.good || [], metrics: d.metrics, thumbs: (d.thumbs || []).map(t => t ? unb64(t, 'image/jpeg') : null), synced: true, sync: 1 }));
       down++;
     }
     syncState(`Synced ${new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` + (up || down ? ` · ${up} up, ${down} down` : ''));
@@ -1372,7 +1548,7 @@ else if (token) { $('tok').placeholder = 'Saved. Paste a new one to replace it';
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
 // test hook, only with ?selftest in the address
-if (location.search.includes('selftest')) window.__t = { showResult, replay, E, model, setRunning: v => { running = v; } };
+if (location.search.includes('selftest')) window.__t = { process, showResult, replay, reviewSwing, openLastPlayer, timeline, swingData, E, model, getLast: () => last, state: () => ({ reviewing, replaying, ring: ring.length }), setRunning: v => { running = v; } };
 if (inClaude) { $('bShareLast').hidden = true; $('bFlip').hidden = true; }
 paintFlip();
 if (inClaude) { $('camNote').textContent = 'You’re in the copy inside Claude, which isn’t allowed to use the camera. Open the live app in Safari to practise, or check a recorded video here.'; $('camNote').hidden = false; $('goLive').hidden = false; $('bLive').hidden = true; }
