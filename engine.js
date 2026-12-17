@@ -1,10 +1,15 @@
 /* Swing engine: turns a stream of pose landmarks into swings and checks the 4 positions.
    Pure JS, no DOM, so it runs the same in the browser and in node tests. */
 (function (root) {
-  const I = { nose: 0, ls: 11, rs: 12, le: 13, re: 14, lw: 15, rw: 16, lh: 23, rh: 24, la: 27, ra: 28 };
+  // l = lead side, r = trail side. A right-handed golfer leads with the left side (MediaPipe's
+  // left landmarks); a left-handed golfer leads with the right, so the pairs swap. Swapping them also
+  // flips the target direction, because it comes from the sign of lead shoulder minus trail shoulder.
+  const I_R = { nose: 0, ls: 11, rs: 12, le: 13, re: 14, lw: 15, rw: 16, lh: 23, rh: 24, la: 27, ra: 28 };
+  const I_L = { nose: 0, ls: 12, rs: 11, le: 14, re: 13, lw: 16, rw: 15, lh: 24, rh: 23, la: 28, ra: 27 };
 
-  function feat(t, lm, W, H) {
+  function feat(t, lm, W, H, lefty) {
     if (!lm) return null;
+    const I = lefty ? I_L : I_R;
     const p = i => ({ x: lm[i][0] * W, y: lm[i][1] * H, v: lm[i][2] == null ? 1 : lm[i][2] });
     const nose = p(I.nose), ls = p(I.ls), rs = p(I.rs), lh = p(I.lh), rh = p(I.rh);
     const lw = p(I.lw), rw = p(I.rw), le = p(I.le), la = p(I.la), ra = p(I.ra);
@@ -160,7 +165,7 @@
 
   function createEngine(opt) {
     opt = opt || {};
-    let mode = opt.mode || 'full', strict = opt.strict || 1, ref = opt.ref || null;
+    let mode = opt.mode || 'full', strict = opt.strict || 1, ref = opt.ref || null, lefty = !!opt.lefty;
     const ts = opt.timeScale || 1, minStill = opt.minStill || 0.35;
     let lastF = null;
     const stats = { pose: 0, frames: 0, still: 0, faceOn: 0, address: 0, sideOn: 0, starts: 0, aborts: 0, swings: 0 };
@@ -185,7 +190,7 @@
     }
 
     function push(t, lm, W, H) {
-      const f = feat(t, lm, W, H);
+      const f = feat(t, lm, W, H, lefty);
       stats.frames++;
       if (f) {
         stats.pose++;
@@ -254,6 +259,8 @@
       push,
       reset() { state = 'search'; win = []; buf = []; base = null; },
       setMode(x) { mode = x; }, setStrict(x) { strict = x; }, setRef(x) { ref = x || null; },
+      setLefty(x) { lefty = !!x; state = 'search'; win = []; buf = []; base = null; },
+      get lefty() { return lefty; },
       get state() { return state; },
       get stats() { return stats; },
       timeScale: ts,

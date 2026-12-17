@@ -346,6 +346,7 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
 
 <div class="sheet" id="settings" hidden><div role="dialog" aria-label="Settings">
   <h2>Settings <button id="sClose">Done</button></h2>
+  <div><label>Golfer</label><div class="seg" id="segH"><button data-h="0">Right-handed</button><button data-h="1">Left-handed</button></div><p class="hint">Sets which side is your lead side and which way the target is. Stand face-on to the camera either way.</p></div>
   <div><label>How strict</label><div class="seg" id="segK"><button data-k="1.3">Easy</button><button data-k="1">Normal</button><button data-k="0.8">Strict</button></div><p class="hint">Easy only calls clear faults. Strict calls small ones too.</p></div>
   <div><label>After each swing</label><div class="seg" id="segR"><button data-r="review">Slow-mo review</button><button data-r="quick">Quick replay</button><button data-r="off">Off</button></div><p class="hint">Slow-mo review plays the swing at about a third of the speed, stops at each position to show what you did right and wrong, then shows all four frames. It closes by itself when you set up for the next one. Half swings always use the quick replay so you can keep going.</p></div>
   <div><label>Spoken feedback</label><div class="seg" id="segV"><button data-v="1">On</button><button data-v="0">Off</button></div><div class="row" style="margin-top:8px"><button id="bTestVoice">Test the voice</button></div><p class="hint">If you can't hear it, turn the volume up. The voice plays even with the silent switch on.</p></div>
@@ -372,21 +373,21 @@ const POS = ['1', '2a', '2b', '3'];
 const POS_SHORT = { '1': 'P1', '2a': 'P2A', '2b': 'P2B', '3': 'P3' };
 const POS_SUB = { '1': 'Top', '2a': 'Shift', '2b': 'Impact', '3': 'Finish' };
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[27,29],[28,30]];
-const PARTS = { head: [], hips: [[23,24],[11,23],[12,24]], hands: [[13,15],[14,16]], leadArm: [[11,13],[13,15]], arms: [[11,13],[13,15],[12,14],[14,16]], shoulders: [[11,12]] };
+const PARTS = { head: [], hips: [[23,24],[11,23],[12,24]], hands: [[13,15],[14,16]], leadArm: [[11,13],[13,15]], leadArmL: [[12,14],[14,16]], arms: [[11,13],[13,15],[12,14],[14,16]], shoulders: [[11,12]] };
 let framed = true; try { framed = window.self !== window.top; } catch (e) {}
 const inClaude = framed && location.hostname !== 'lucajayasekera09-ui.github.io';
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-let mode = 'full', strict = 1, voiceOn = true, facing = 'environment', after = 'review';
+let mode = 'full', strict = 1, lefty = false, voiceOn = true, facing = 'environment', after = 'review';
 let landmarker = null, landmarkerFull = null, running = null, stream = null;
 const BUILTIN_MODEL = {"metrics":{"drop":0.05,"topHead":-0.165,"topDrop":-0.025,"topSway":-0.11,"topH":0.81,"shift":0.39,"lunge":0.085,"impHands":0.205,"impHips":0.4,"impRise":-0.34,"arm":171,"finHips":0.765,"finTurn":0.095,"finA":0.625,"finH":0.61},"poses":[[[-0.194,-1.429],[-0.102,-1.513],[-0.064,-1.507],[-0.028,-1.502],[-0.197,-1.551],[-0.226,-1.566],[-0.253,-1.58],[0.049,-1.499],[-0.241,-1.605],[-0.12,-1.353],[-0.246,-1.398],[0.132,-1.037],[-0.356,-1.266],[-0.602,-1.196],[-0.777,-1.507],[-0.865,-1.846],[-0.865,-1.982],[-0.873,-2.018],[-0.819,-2.136],[-0.758,-2.063],[-0.732,-2.139],[-0.766,-1.994],[-0.736,-2.08],[0.066,0.292],[-0.451,0.252],[0.377,1.285],[-0.591,1.254],[0.489,2.236],[-0.667,2.208],[0.389,2.391],[-0.6,2.328],[0.821,2.573],[-0.792,2.58]],[[-0.011,-1.268],[0.067,-1.358],[0.107,-1.355],[0.149,-1.353],[-0.032,-1.38],[-0.058,-1.391],[-0.083,-1.402],[0.23,-1.35],[-0.094,-1.432],[0.066,-1.187],[-0.051,-1.222],[0.472,-0.857],[-0.296,-1.12],[-0.384,-0.489],[-0.585,-0.555],[-1.09,-0.703],[0.029,-0.547],[-1.271,-0.74],[0.181,-0.542],[-1.238,-0.837],[0.194,-0.606],[-1.181,-0.823],[0.154,-0.599],[0.4,0.371],[-0.175,0.329],[0.666,1.333],[-0.529,1.307],[0.439,2.265],[-0.708,2.247],[0.321,2.422],[-0.657,2.381],[0.776,2.641],[-0.855,2.666]],[[0.121,-0.991],[0.178,-1.105],[0.215,-1.122],[0.25,-1.143],[0.068,-1.102],[0.027,-1.114],[-0.014,-1.129],[0.302,-1.228],[-0.087,-1.196],[0.185,-0.954],[0.057,-0.942],[0.61,-0.934],[-0.35,-0.803],[0.467,-0.119],[-0.192,-0.014],[0.249,0.577],[-0.017,0.632],[0.198,0.793],[-0.009,0.871],[0.115,0.794],[0.045,0.857],[0.129,0.704],[0.038,0.785],[0.516,0.243],[-0.011,0.294],[0.644,1.285],[-0.269,1.295],[0.428,2.276],[-0.856,2.281],[0.306,2.453],[-0.918,2.395],[0.753,2.646],[-0.982,2.709]],[[0.482,-1.496],[0.441,-1.591],[0.437,-1.598],[0.432,-1.609],[0.416,-1.576],[0.392,-1.571],[0.366,-1.567],[0.29,-1.589],[0.223,-1.536],[0.459,-1.406],[0.427,-1.391],[0.047,-1.215],[-0.031,-1.096],[0.271,-1.492],[0.604,-1.09],[0.2,-1.595],[0.393,-1.443],[0.192,-1.622],[0.331,-1.588],[0.186,-1.578],[0.261,-1.574],[0.219,-1.557],[0.267,-1.543],[0.411,0.263],[0.301,0.347],[0.37,1.417],[0.405,1.426],[0.147,2.445],[-0.386,2.329],[0.072,2.636],[-0.561,2.342],[0.601,2.78],[-0.531,2.923]]],"from":"your range swing (9 Dec)"};
 let model = BUILTIN_MODEL;
 try { const m = JSON.parse(localStorage.getItem('swingcoach.model') || 'null'); if (m && m.metrics && m.poses) model = m; } catch (e) {}
-const engine = E.createEngine({ mode, strict, ref: model.metrics });
+const engine = E.createEngine({ mode, strict, lefty, ref: model.metrics });
 let ring = [], trail = [], last = null, session = [], replaying = false, reviewing = false, tts = null, afterReplay = [];
 
-try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; if (['review', 'quick', 'off'].includes(s.after)) after = s.after; else if (s.replay === false) after = 'off'; } catch (e) {}
-const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, voice: voiceOn, facing, after })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('swingcoach') || '{}'); if (s.mode) mode = s.mode; if (s.strict) strict = s.strict; if (s.lefty) lefty = true; if (s.voice === false) voiceOn = false; if (s.facing) facing = s.facing; if (['review', 'quick', 'off'].includes(s.after)) after = s.after; else if (s.replay === false) after = 'off'; } catch (e) {}
+const save = () => { try { localStorage.setItem('swingcoach', JSON.stringify({ mode, strict, lefty, voice: voiceOn, facing, after })); } catch (e) {} };
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
 // ---------- tabs ----------
@@ -405,10 +406,12 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(
 function paintSettings() {
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.q === '1') === lite));
   document.querySelectorAll('#segR button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === after));
+  document.querySelectorAll('#segH button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === '1') === lefty));
   document.querySelectorAll('#segK button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === strict));
   document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === voiceOn));
   document.querySelectorAll('#segC button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === facing));
 }
+document.querySelectorAll('#segH button').forEach(b => b.onclick = () => { const was = lefty; lefty = b.dataset.h === '1'; save(); paintSettings(); if (was !== lefty) { engine.setLefty(lefty); clearRing(); trail = []; if (running === 'live') status('Take your address', ''); } });
 document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { strict = +b.dataset.k; engine.setStrict(strict); save(); paintSettings(); });
 document.querySelectorAll('#segQ button').forEach(b => b.onclick = () => { const was = lite; lite = b.dataset.q === '1'; try { localStorage.setItem('swingcoach.lite', lite ? '1' : '0'); } catch (e) {} paintSettings(); if (running === 'live' && was !== lite) switchCamera(); });
 document.querySelectorAll('#segR button').forEach(b => b.onclick = () => { after = b.dataset.r; save(); paintSettings(); });
@@ -506,7 +509,7 @@ function drawPose(ctx, lm, W, H, m, opt) {
   const P = i => [m.ox + lm[i][0] * W * m.s, m.oy + lm[i][1] * H * m.s];
   const vis = i => (lm[i][2] == null ? 1 : lm[i][2]) > 0.35;
   const bad = new Set(), hot = opt.parts || [];
-  hot.forEach(p => (PARTS[p] || []).forEach(b => bad.add(b.join('-'))));
+  hot.forEach(p => (PARTS[p === 'leadArm' && lefty ? 'leadArmL' : p] || []).forEach(b => bad.add(b.join('-'))));
   const lw = Math.max(2, 3.2 * (opt.scale || 1));
   ctx.lineCap = 'round';
   for (const [a, b] of BONES) {
@@ -1056,13 +1059,13 @@ function process(t, result, src) {
     if (ev.type === 'lost') status('Step into the frame', '');
   }
   // a real new backswing (hands up near shoulder height) cuts the instant replay short
-  if (replaying && lm && engine.state === 'swing' && engine.base) { const f = E.feat(t, lm, src.W, src.H); if (f && (engine.base.sh.y - f.hand.y) / engine.base.S > -0.2) replayAbort = true; }
+  if (replaying && lm && engine.state === 'swing' && engine.base) { const f = E.feat(t, lm, src.W, src.H, lefty); if (f && (engine.base.sh.y - f.hand.y) / engine.base.S > -0.2) replayAbort = true; }
   if (replaying || !src.draw) return;
   const d = sizeCanvas(ov, 1.25), m = fit(src.W, src.H, ov.width, ov.height);
   octx.clearRect(0, 0, ov.width, ov.height);
   const base = engine.base;
   if (lm) {
-    const f = E.feat(t, lm, src.W, src.H);
+    const f = E.feat(t, lm, src.W, src.H, lefty);
     if (f) { trail.push({ t, x: f.hand.x, y: f.hand.y }); while (trail.length && trail[0].t < t - 1.6) trail.shift(); }
     let live = null;
     if (base && f && engine.state !== 'search') {
@@ -1209,7 +1212,7 @@ $('file').onchange = async () => {
   $('start').hidden = true; $('bStop').hidden = false; $('verdict').hidden = true; $('bFlip').hidden = true;
   clearRing();
   const W = v.videoWidth, H = v.videoHeight;
-  const runs = [1, 4, 8].map(ts => ({ ts, eng: E.createEngine({ mode, strict, timeScale: ts, minStill: 0.15, ref: model.metrics }), swings: [], started: false }));
+  const runs = [1, 4, 8].map(ts => ({ ts, eng: E.createEngine({ mode, strict, lefty, timeScale: ts, minStill: 0.15, ref: model.metrics }), swings: [], started: false }));
   const ringSecs = 30;
   running = 'video';
   const handle = async (t, r) => {
